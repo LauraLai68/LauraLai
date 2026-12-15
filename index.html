@@ -52,7 +52,7 @@
       padding: 0;
       background-color: var(--bg);
       color: var(--ink);
-      font-family: var(--font-body);
+      font-family: var(--font-body) !important;
       font-weight: 400;
       font-size: 16px;
       line-height: 1.55;
@@ -63,7 +63,7 @@
     }
 
     h1, h2, h3, h4, .font-heading {
-      font-family: var(--font-heading);
+      font-family: var(--font-heading) !important;
       font-weight: 400;
     }
 
@@ -73,12 +73,21 @@
     }
 
     .studio-ui-scope {
-      font-family: var(--font-ui);
+      font-family: var(--font-ui) !important;
       font-weight: 400;
+    }
+    .studio-ui-scope .font-mono-quiet {
+      font-family: var(--font-mono) !important;
     }
     .studio-ui-scope .hairline-input,
     .studio-ui-scope .hairline-textarea {
       font-family: var(--font-ui);
+    }
+
+    #studio-top-bar.hidden,
+    #public-layout-switch.hidden,
+    #prof-avail-wrap.hidden {
+      display: none !important;
     }
 
     .bg-paper { background-color: var(--bg); }
@@ -89,45 +98,54 @@
     .border-hairline { border-color: var(--border); }
 
     /* =====================================================================
-       PUBLIC CLASSIC ARTIST SIDEBAR INDEX (CARGO / INDEXHIBIT STYLE)
+       PUBLIC CLASSIC TOP-HEADER ARTIST LAYOUT
        ===================================================================== */
     #public-shell {
       width: 100%;
-      max-width: 1280px;
+      max-width: 1120px;
       margin: 0 auto;
-      padding: 48px 40px 80px;
+      padding: 36px 28px 72px;
       display: flex;
-      align-items: flex-start;
-      gap: 56px;
+      flex-direction: column;
+      gap: 28px;
     }
     #artist-sidebar {
-      width: 220px;
-      flex-shrink: 0;
-      position: sticky;
-      top: 48px;
+      width: 100%;
+      position: static;
     }
     #public-main {
-      flex: 1;
-      min-width: 0;
       width: 100%;
+      min-width: 0;
     }
     .artist-sidebar-top {
       display: flex;
-      flex-direction: column;
+      flex-direction: row;
       align-items: flex-start;
-      gap: 14px;
+      gap: 18px;
+    }
+    .artist-nav-row {
+      margin-top: 22px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
     }
     #tabs-bar {
       display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 2px;
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 22px;
     }
     #prof-links {
       display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 4px;
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 18px;
     }
     .artist-nav-link,
     #prof-links a {
@@ -144,11 +162,14 @@
       transition: color 0.15s ease;
       display: inline-flex;
       align-items: center;
-      min-height: 28px;
+      min-height: 30px;
     }
     #prof-links a {
-      font-size: 14px;
-      min-height: 24px;
+      font-size: 14.5px;
+      min-height: 26px;
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
     }
     .artist-nav-link:hover,
     #prof-links a:hover {
@@ -161,87 +182,61 @@
       color: var(--ink);
       text-decoration: underline;
       text-decoration-thickness: 1px;
-      text-underline-offset: 3px;
+      text-underline-offset: 4px;
     }
 
-    /* Optional Top-Header / Centered Monograph Mode */
+    /* Optional Centered Top-Header Variant */
     #public-shell.layout-top-header {
-      flex-direction: column;
       max-width: 1040px;
-      gap: 32px;
+      gap: 30px;
     }
     #public-shell.layout-top-header #artist-sidebar {
-      width: 100%;
-      position: static;
       text-align: center;
     }
     #public-shell.layout-top-header .artist-sidebar-top {
+      flex-direction: column;
       align-items: center;
+      gap: 14px;
+    }
+    #public-shell.layout-top-header .artist-identity-meta {
+      justify-content: center;
     }
     #public-shell.layout-top-header #prof-bio {
       margin-left: auto;
       margin-right: auto;
     }
+    #public-shell.layout-top-header .artist-nav-row {
+      justify-content: center;
+    }
     #public-shell.layout-top-header #tabs-bar,
     #public-shell.layout-top-header #prof-links {
-      flex-direction: row;
-      flex-wrap: wrap;
       justify-content: center;
-      gap: 6px 18px;
-    }
-    #public-shell.layout-top-header .desktop-colophon {
-      display: none;
-    }
-    #public-shell.layout-top-header #mobile-footer {
-      display: flex;
+      gap: 6px 20px;
     }
 
     #mobile-footer {
-      display: none;
+      display: flex;
       width: 100%;
-      margin-top: 40px;
+      margin-top: 48px;
       padding-top: 20px;
       border-top: 1px solid var(--border);
       align-items: center;
       justify-content: space-between;
-      font-size: 13px;
+      font-size: 13.5px;
       color: var(--muted);
     }
 
-    @media (max-width: 839px) {
+    @media (max-width: 639px) {
       #public-shell {
-        flex-direction: column;
-        gap: 28px;
-        padding: 24px 18px 64px;
-      }
-      #artist-sidebar {
-        width: 100%;
-        position: static;
+        padding: 20px 16px 56px;
+        gap: 22px;
       }
       .artist-sidebar-top {
-        flex-direction: row;
-        align-items: center;
         gap: 14px;
-      }
-      #tabs-bar {
-        flex-direction: row;
-        flex-wrap: wrap;
-        gap: 6px 16px;
-      }
-      #prof-links {
-        flex-direction: row;
-        flex-wrap: wrap;
-        gap: 6px 16px;
       }
       .artist-nav-link,
       #prof-links a {
         min-height: 36px;
-      }
-      .desktop-colophon {
-        display: none;
-      }
-      #mobile-footer {
-        display: flex;
       }
     }
 
@@ -897,46 +892,41 @@
     </button>
   </div>
 
-  <!-- ==================== PUBLIC CLASSIC ARTIST SIDEBAR INDEX ==================== -->
+  <!-- ==================== PUBLIC CLASSIC TOP-HEADER ARTIST LAYOUT ==================== -->
   <div id="public-shell">
 
-    <!-- Left Index Column (Becomes stacked/top header on mobile & Top-Header mode) -->
-    <aside id="artist-sidebar">
+    <!-- Top Artist Header & Navigation -->
+    <header id="artist-sidebar">
       <div class="artist-sidebar-top">
-        <div id="profile-avatar-wrap" class="w-16 h-16 overflow-hidden border border-hairline bg-frame shrink-0">
+        <div id="profile-avatar-wrap" class="w-16 h-16 sm:w-[72px] sm:h-[72px] overflow-hidden border border-hairline bg-frame shrink-0">
           <!-- Rendered by JS -->
         </div>
-        <div class="min-w-0">
-          <h1 id="prof-name" onclick="selectFirstGalleryTab()" class="text-[23px] leading-snug font-normal cursor-pointer">Laura Lai</h1>
-          <p id="prof-subtitle" class="text-[14px] italic text-muted mt-0.5">concept &amp; 3d artist, napoli</p>
-          <p id="prof-avail-wrap" class="text-[13px] italic text-muted mt-0.5">
-            <span id="prof-avail-text">available for work</span>
-          </p>
+        <div class="min-w-0 flex-1">
+          <div class="artist-identity-meta flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+            <h1 id="prof-name" onclick="selectFirstGalleryTab()" class="text-[26px] leading-tight font-normal cursor-pointer">Laura Lai</h1>
+            <span id="prof-subtitle" class="text-[15px] italic text-muted">concept &amp; 3d artist, napoli</span>
+            <span id="prof-avail-wrap" class="text-[14px] italic text-muted">
+              <span id="prof-avail-text">available for work</span>
+            </span>
+          </div>
+          <p id="prof-bio" class="text-[15.5px] text-muted mt-1.5 leading-relaxed max-w-xl"></p>
+          <div id="prof-links" class="mt-2 text-[14.5px] text-muted"></div>
         </div>
       </div>
 
-      <p id="prof-bio" class="text-[14.5px] text-muted mt-4 leading-relaxed max-w-md"></p>
-
-      <nav class="mt-6" aria-label="Portfolio pages">
+      <nav class="artist-nav-row" aria-label="Portfolio pages">
         <div id="tabs-bar">
           <!-- Rendered by JS -->
         </div>
-        <div id="public-layout-switch" class="hidden mt-3 flex items-center gap-3 text-[13px] text-muted">
-          <button id="switch-masonry" onclick="setPublicLayout('masonry')" class="artist-nav-link text-[13px]">masonry</button>
+        <div id="public-layout-switch" class="hidden flex items-center gap-3 text-[13.5px] text-muted shrink-0">
+          <button id="switch-masonry" onclick="setPublicLayout('masonry')" class="artist-nav-link text-[13.5px]">masonry</button>
           <span class="opacity-40 select-none">/</span>
-          <button id="switch-grid" onclick="setPublicLayout('uniform')" class="artist-nav-link text-[13px]">grid</button>
+          <button id="switch-grid" onclick="setPublicLayout('uniform')" class="artist-nav-link text-[13.5px]">grid</button>
         </div>
       </nav>
+    </header>
 
-      <div id="prof-links" class="mt-6 text-[14px] text-muted"></div>
-
-      <div class="desktop-colophon mt-10 pt-4 text-[12px] text-muted">
-        <span id="footer-copy">&copy; 2026 Laura Lai</span>
-        <button onclick="handleStudioEntry()" class="ml-2 opacity-35 hover:opacity-80 transition-opacity cursor-pointer bg-transparent border-0 p-0 text-inherit">studio</button>
-      </div>
-    </aside>
-
-    <!-- Right / Main Content Column -->
+    <!-- Main Gallery / Resume / Note Content -->
     <main id="public-main">
 
       <!-- GALLERY SECTION -->
@@ -982,9 +972,9 @@
         <div id="note-body" class="text-[16px] text-ink leading-relaxed whitespace-pre-line"></div>
       </section>
 
-      <!-- Mobile / Top-Header Colophon -->
+      <!-- Minimal Bottom Colophon -->
       <footer id="mobile-footer">
-        <span id="mobile-footer-copy">&copy; 2026 Laura Lai</span>
+        <span id="footer-copy">&copy; 2026 Laura Lai</span>
         <button onclick="handleStudioEntry()" class="opacity-35 hover:opacity-80 transition-opacity cursor-pointer bg-transparent border-0 p-0 text-inherit">studio</button>
       </footer>
 
@@ -1334,8 +1324,8 @@
             <div class="space-y-2">
               <span class="text-xs uppercase tracking-[0.14em] block">Site Layout</span>
               <div class="flex flex-col items-start gap-1 text-xs">
-                <button onclick="updateAppearance('headerStyle', 'sidebar')" data-hs="sidebar" class="quiet-link hs-btn">Sidebar Index (Artist)</button>
-                <button onclick="updateAppearance('headerStyle', 'centered')" data-hs="centered" class="quiet-link hs-btn">Top Header</button>
+                <button onclick="updateAppearance('headerStyle', 'top')" data-hs="top" class="quiet-link hs-btn">Compact Top Header</button>
+                <button onclick="updateAppearance('headerStyle', 'centered')" data-hs="centered" class="quiet-link hs-btn">Centered Top Header</button>
               </div>
             </div>
           </div>
@@ -2137,7 +2127,7 @@
           ink: '#1F1E1C',
           muted: '#6F6B64',
           fontMood: 'bookish', // 'bookish' | 'sans' | 'mixed'
-          headerStyle: 'sidebar', // 'sidebar' | 'centered'
+          headerStyle: 'top', // 'top' | 'centered'
           layout: 'masonry', // 'masonry' | 'uniform'
           allowVisitorLayoutSwitch: false,
           columns: 3,
@@ -2145,7 +2135,7 @@
           radius: 0,
           uniformAspect: '4/5',
           showCaptions: false,
-          designVersion: 2
+          designVersion: 3
         },
         watermark: {
           enabled: true,
@@ -2647,11 +2637,11 @@
     function migrateLegacyAppearance(st) {
       if (!st) return;
       if (!st.appearance) st.appearance = {};
-      if ((st.appearance.designVersion || 0) < 2) {
+      if ((st.appearance.designVersion || 0) < 3) {
         st.appearance.fontMood = 'bookish';
-        st.appearance.headerStyle = 'sidebar';
+        st.appearance.headerStyle = 'top';
         st.appearance.allowVisitorLayoutSwitch = false;
-        st.appearance.designVersion = 2;
+        st.appearance.designVersion = 3;
       }
     }
 
@@ -2876,9 +2866,9 @@
       document.getElementById('icon-moon')?.classList.toggle('hidden', isDark);
       document.getElementById('icon-sun')?.classList.toggle('hidden', !isDark);
 
-      // Site layout: Sidebar Index (default) vs Top Header
-      const isTopHeader = a.headerStyle === 'centered';
-      document.getElementById('public-shell')?.classList.toggle('layout-top-header', isTopHeader);
+      // Site layout: Compact Top Header (default) vs Centered Top Header
+      const isCentered = a.headerStyle === 'centered';
+      document.getElementById('public-shell')?.classList.toggle('layout-top-header', isCentered);
 
       // Layout switcher visibility & active underline
       document.getElementById('public-layout-switch')?.classList.toggle('hidden', !a.allowVisitorLayoutSwitch);
@@ -2898,7 +2888,7 @@
       if (captionsCb) captionsCb.checked = Boolean(a.showCaptions);
 
       const normFont = a.fontMood === 'serif' ? 'bookish' : (a.fontMood || 'bookish');
-      const normHeader = a.headerStyle === 'centered' ? 'centered' : 'sidebar';
+      const normHeader = a.headerStyle === 'centered' ? 'centered' : 'top';
       document.querySelectorAll('.fm-btn').forEach(b => b.classList.toggle('active', b.dataset.fm === normFont));
       document.querySelectorAll('.hs-btn').forEach(b => b.classList.toggle('active', b.dataset.hs === normHeader));
       document.querySelectorAll('.ap-layout-btn').forEach(b => b.classList.toggle('active', b.dataset.gl === a.layout));
@@ -2994,10 +2984,7 @@
       document.getElementById('prof-avail-wrap').classList.toggle('hidden', !p.available);
       document.getElementById('prof-avail-text').textContent = p.availableText || 'available for work';
 
-      const copyText = `© ${new Date().getFullYear()} ${p.name}`;
-      document.getElementById('footer-copy').textContent = copyText;
-      const mobileCopy = document.getElementById('mobile-footer-copy');
-      if (mobileCopy) mobileCopy.textContent = copyText;
+      document.getElementById('footer-copy').textContent = `© ${new Date().getFullYear()} ${p.name}`;
 
       const links = [];
       if (p.email) links.push(`<a href="mailto:${p.email}">${p.email}</a>`);
