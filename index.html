@@ -630,6 +630,8 @@
       </svg>
     </button>
 
+    <span id="studio-save-status" class="hidden font-mono-quiet text-[10px] tracking-[0.08em] text-muted"></span>
+
     <button
       id="studio-sound-toggle"
       onclick="toggleStudioSound()"
@@ -2198,8 +2200,12 @@
     function syncStudioModeUI() {
       const activeEdit = Boolean(isStudioUnlocked && isEditMode);
       document.body.classList.toggle('studio-edit-mode', activeEdit);
+      const saveStatus = document.getElementById('studio-save-status');
       const editBtn = document.getElementById('studio-edit-toggle');
       const soundBtn = document.getElementById('studio-sound-toggle');
+      if (saveStatus) {
+        saveStatus.classList.toggle('hidden', !isStudioUnlocked);
+      }
       if (editBtn) {
         editBtn.classList.toggle('hidden', !isStudioUnlocked);
         editBtn.textContent = isEditMode ? 'edit: on' : 'edit: off';
@@ -2336,18 +2342,55 @@
       }
     }
 
-    async function saveAll() {
-      await LocalDB.saveState(state);
+    let saveInFlight = false;
+    let saveQueued = false;
+    let lastSaveOk = true;
+    let saveResolvers = [];
+
+    function setSaveStatusText(text) {
+      const drawerLabel = document.getElementById('studio-sync-label');
+      const topStatus = document.getElementById('studio-save-status');
+      if (drawerLabel) drawerLabel.textContent = text;
+      if (topStatus) topStatus.textContent = text;
+    }
+
+    async function runSaveCycle() {
+      const cleanState = JSON.parse(JSON.stringify(state));
+      await LocalDB.saveState(cleanState);
       if (fbDb && fbUser && isAuthorizedOwner(fbUser)) {
         try {
-          document.getElementById('studio-sync-label').textContent = 'saving...';
+          setSaveStatusText('saving...');
           const ref = doc(fbDb, 'artifacts', appId, 'public', 'data', 'portfolio', 'main');
-          await setDoc(ref, state);
-          document.getElementById('studio-sync-label').textContent = 'synced';
+          await setDoc(ref, cleanState);
+          setSaveStatusText('saved');
+          return true;
         } catch (e) {
-          document.getElementById('studio-sync-label').textContent = 'sync error';
+          console.error('Cloud save failed:', e);
+          setSaveStatusText('sync error');
           notify('Could not sync to cloud — check Firebase login & rules');
+          return false;
         }
+      }
+      setSaveStatusText('saved locally');
+      return true;
+    }
+
+    async function saveAll() {
+      if (saveInFlight) {
+        saveQueued = true;
+        return new Promise((resolve) => saveResolvers.push(resolve));
+      }
+      saveInFlight = true;
+      try {
+        do {
+          saveQueued = false;
+          lastSaveOk = await runSaveCycle();
+        } while (saveQueued);
+        return lastSaveOk;
+      } finally {
+        saveInFlight = false;
+        const pending = saveResolvers.splice(0);
+        pending.forEach(res => res(lastSaveOk));
       }
     }
 
@@ -2760,7 +2803,21 @@
       }
     }
 
+    function applyThumbPanZoom(frameEl, t) {
+      if (!frameEl || !t) return;
+      frameEl.style.padding = t.padding ? `${t.padding}px` : '';
+      const stageEl = frameEl.querySelector('.art-thumb-stage');
+      const targetEl = stageEl || frameEl.querySelector('img');
+      if (targetEl) {
+        targetEl.style.transform = `translate(${t.offsetX}%, ${t.offsetY}%) scale(${t.zoom})`;
+        targetEl.style.transformOrigin = 'center center';
+      }
+    }
+
+    let galleryRenderToken = 0;
+
     async function renderGallery() {
+      const myToken = ++galleryRenderToken;
       const container = document.getElementById('gallery-container');
       const empty = document.getElementById('gallery-empty');
       const isMasonry = state.appearance.layout === 'masonry';
@@ -2778,6 +2835,10 @@
         empty.classList.remove('hidden');
         return;
       }
+
+      const covers = await Promise.all(visibleWorks.map(getWorkCoverUrl));
+      if (myToken !== galleryRenderToken) return;
+
       empty.classList.add('hidden');
       container.innerHTML = '';
 
@@ -2785,7 +2846,7 @@
 
       for (let i = 0; i < visibleWorks.length; i++) {
         const w = visibleWorks[i];
-        const coverSrc = await getWorkCoverUrl(w);
+        const coverSrc = covers[i];
         const t = getWorkTransform(w);
         const isThumbTarget = activeThumbnailWorkId === w.id;
 
@@ -2831,7 +2892,7 @@
         }
 
         const mediaHtml = useRotCrop
-          ? `<div class="art-rot-wrap"><div class="art-crop-inner"><img src="${coverSrc}" alt="${w.title}" loading="lazy" class="art-rot-img" /></div></div>`
+          ? `<div class="art-thumb-stage" style="width:100%;height:100%;position:relative;"><div class="art-rot-wrap"><div class="art-crop-inner"><img src="${coverSrc}" alt="${w.title}" loading="lazy" class="art-rot-img" /></div></div></div>`
           : `<img src="${coverSrc}" alt="${w.title}" loading="lazy" />`;
 
         article.innerHTML = `
@@ -2874,6 +2935,7 @@
           const rotWrap = article.querySelector('.art-rot-wrap');
           const cropInner = article.querySelector('.art-crop-inner');
           applyCroppedRotatedLayout(rotWrap, cropInner, img, initNat, t, fixedBoxRatio);
+          applyThumbPanZoom(frame, t);
           if (img) {
             img.addEventListener('load', () => {
               if (img.naturalWidth > 0 && img.naturalHeight > 0) {
@@ -2887,7 +2949,7 @@
             });
           }
         } else {
-          applyWorkTransformToImg(img, frame, t);
+          applyThumbPanZoom(frame, t);
           if (img) img.addEventListener('load', () => resizeMasonryCard(article));
         }
 
@@ -4286,13 +4348,15 @@
       if (editingWorkId) {
         const idx = state.works.findIndex(w => w.id === editingWorkId);
         if (idx > -1) {
+          const existing = state.works[idx];
+          const keepExistingCover = Boolean(existing.customCover || existing.coverUrl || existing.coverBlobId);
           state.works[idx] = {
-            ...state.works[idx],
+            ...existing,
             title, year, description, span, framing, published, tabs,
             assets: editorAssets,
-            coverBlobId: firstImg?.blobId || (firstImg?.url ? null : state.works[idx].coverBlobId),
-            coverUrl: firstImg?.url || state.works[idx].coverUrl,
-            coverDemo: (firstImg?.url || firstImg?.blobId) ? null : (firstImg?.demo || state.works[idx].coverDemo)
+            coverBlobId: keepExistingCover ? (existing.coverBlobId ?? null) : (firstImg?.blobId ?? null),
+            coverUrl: keepExistingCover ? (existing.coverUrl ?? null) : (firstImg?.url ?? null),
+            coverDemo: keepExistingCover ? (existing.coverDemo ?? null) : ((firstImg?.url || firstImg?.blobId) ? null : (firstImg?.demo ?? existing.coverDemo ?? null))
           };
         }
       } else {
@@ -4609,16 +4673,18 @@
       const tabs = Array.from(document.querySelectorAll('.fe-tab-cb:checked')).map(c => c.value);
       const firstImg = focusAssets.find(a => a.type === 'image');
 
+      const existing = state.works[idx];
+      const keepExistingCover = Boolean(existing.customCover || existing.coverUrl || existing.coverBlobId);
       const cropModified = hasCropOrRotate(focusTransform);
       state.works[idx] = {
-        ...state.works[idx],
+        ...existing,
         title, year, description, published, tabs,
-        framing: cropModified ? 'natural' : (state.works[idx].framing || 'natural'),
+        framing: cropModified ? 'natural' : (existing.framing || 'natural'),
         assets: focusAssets,
         transform: { ...focusTransform, natRatio: focusNatRatio },
-        coverBlobId: firstImg?.blobId || (firstImg?.url ? null : state.works[idx].coverBlobId),
-        coverUrl: firstImg?.url || state.works[idx].coverUrl,
-        coverDemo: (firstImg?.url || firstImg?.blobId) ? null : (firstImg?.demo || state.works[idx].coverDemo)
+        coverBlobId: keepExistingCover ? (existing.coverBlobId ?? null) : (firstImg?.blobId ?? null),
+        coverUrl: keepExistingCover ? (existing.coverUrl ?? null) : (firstImg?.url ?? null),
+        coverDemo: keepExistingCover ? (existing.coverDemo ?? null) : ((firstImg?.url || firstImg?.blobId) ? null : (firstImg?.demo ?? existing.coverDemo ?? null))
       };
       return state.works[idx];
     }
@@ -4628,10 +4694,10 @@
       if (!updated) return;
       closeImageFocusEditor();
       StudioSound.save();
-      renderGallery();
+      await renderGallery();
       if (isStudioOpen) renderStudioWorks();
-      await saveAll();
-      notify('Artwork updated');
+      const ok = await saveAll();
+      if (ok) notify('Artwork updated');
     };
 
     window.enterThumbnailModeFromEditor = async function() {
@@ -4961,8 +5027,27 @@
         activeTabId = 'all';
       }
 
+      const tab = state.tabs.find(t => t.id === activeTabId) || state.tabs[0];
       activeThumbnailWorkId = workId;
-      selectTab(activeTabId);
+      renderTabs();
+      if (tab && tab.type === 'gallery') {
+        if (tab.defaultLayout && tab.defaultLayout !== state.appearance.layout) {
+          state.appearance.layout = tab.defaultLayout;
+          applyAppearance();
+        }
+        document.getElementById('gallery-view').classList.remove('hidden');
+        document.getElementById('resume-view').classList.add('hidden');
+        document.getElementById('note-view').classList.add('hidden');
+        document.getElementById('public-layout-switch').classList.toggle('hidden', !state.appearance.allowVisitorLayoutSwitch);
+        const descEl = document.getElementById('gallery-tab-desc');
+        if (tab.content && tab.content.trim()) {
+          descEl.textContent = tab.content.trim();
+          descEl.classList.remove('hidden');
+        } else {
+          descEl.classList.add('hidden');
+        }
+      }
+
       await renderGallery();
       syncThumbBarUI();
       StudioSound.lift();
@@ -4978,15 +5063,16 @@
       StudioSound.save();
       await renderGallery();
       if (isStudioOpen) renderStudioWorks();
-      await saveAll();
-      notify('Thumbnail framing saved');
+      const ok = await saveAll();
+      if (ok) notify('Thumbnail framing saved');
     };
 
-    window.reopenEditorFromThumbnail = function() {
+    window.reopenEditorFromThumbnail = async function() {
       const id = activeThumbnailWorkId;
       activeThumbnailWorkId = null;
       document.getElementById('thumb-edit-bar')?.classList.add('hidden');
-      renderGallery();
+      await saveAll();
+      await renderGallery();
       if (id) openImageFocusEditor(id);
     };
 
@@ -4996,8 +5082,7 @@
       let pinchStartDist = 0, pinchStartZoom = 1;
 
       const updateCardDom = (w) => {
-        const img = frame.querySelector('img');
-        applyWorkTransformToImg(img, frame, getWorkTransform(w));
+        applyThumbPanZoom(frame, getWorkTransform(w));
         syncThumbBarUI();
       };
 
@@ -5094,7 +5179,7 @@
       w.transform.zoom = Number(res.value.toFixed(2));
       StudioSound.snap();
       const frame = document.querySelector(`#gallery-container .art-item[data-work-id="${w.id}"] .art-frame`);
-      applyWorkTransformToImg(frame?.querySelector('img'), frame, w.transform);
+      applyThumbPanZoom(frame, w.transform);
       syncThumbBarUI();
       saveAll();
     };
@@ -5107,7 +5192,7 @@
       w.transform.offsetY = 0;
       StudioSound.snap();
       const frame = document.querySelector(`#gallery-container .art-item[data-work-id="${w.id}"] .art-frame`);
-      applyWorkTransformToImg(frame?.querySelector('img'), frame, w.transform);
+      applyThumbPanZoom(frame, w.transform);
       saveAll();
     };
 
@@ -5118,7 +5203,7 @@
       StudioSound.snap();
       await renderGallery();
       syncThumbBarUI();
-      saveAll();
+      await saveAll();
     };
 
     window.setThumbFraming = async function(framing) {
@@ -5129,7 +5214,7 @@
       StudioSound.snap();
       await renderGallery();
       syncThumbBarUI();
-      saveAll();
+      await saveAll();
     };
 
     window.handleThumbCoverUpload = async function(e) {
@@ -5139,14 +5224,18 @@
       try {
         notify('Uploading new thumbnail cover...');
         const asset = await fileToAsset(f);
-        w.coverBlobId = asset.blobId || null;
-        w.coverUrl = asset.url || null;
+        w.customCover = true;
+        w.coverBlobId = asset.blobId ?? null;
+        w.coverUrl = asset.url ?? null;
         w.coverDemo = null;
+        if (w.transform) {
+          w.transform.natRatio = 0;
+        }
         StudioSound.save();
         await renderGallery();
         syncThumbBarUI();
-        await saveAll();
-        notify('Thumbnail cover updated');
+        const ok = await saveAll();
+        if (ok) notify('Thumbnail cover updated');
       } catch {
         notify('Could not upload cover image');
       }
@@ -5164,13 +5253,17 @@
         (a.demo && w.coverDemo && a.demo.kind === w.coverDemo.kind)
       );
       const next = imgs[(curIdx + 1) % imgs.length];
-      w.coverUrl = next.url || null;
-      w.coverBlobId = next.blobId || null;
-      w.coverDemo = next.demo || null;
+      w.customCover = true;
+      w.coverUrl = next.url ?? null;
+      w.coverBlobId = next.blobId ?? null;
+      w.coverDemo = next.demo ?? null;
+      if (w.transform) {
+        w.transform.natRatio = 0;
+      }
       StudioSound.snap();
       await renderGallery();
       syncThumbBarUI();
-      saveAll();
+      await saveAll();
     };
 
     // =========================================================================
