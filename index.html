@@ -471,8 +471,9 @@
       position: relative;
       width: 100%;
       height: 100%;
+      padding: 0;
       overflow: hidden;
-      background-color: var(--frame);
+      background-color: transparent;
       box-sizing: border-box;
       cursor: grab;
       touch-action: none;
@@ -1356,15 +1357,6 @@
           <button type="button" onclick="setFocusCanvasAspect('3/4')" data-fa="3/4" class="quiet-link fe-aspect-btn py-0 min-h-0">3:4</button>
           <button type="button" onclick="setFocusCanvasAspect('4/3')" data-fa="4/3" class="quiet-link fe-aspect-btn py-0 min-h-0">4:3</button>
           <button type="button" onclick="setFocusCanvasAspect('16/9')" data-fa="16/9" class="quiet-link fe-aspect-btn py-0 min-h-0">16:9</button>
-        </div>
-
-        <!-- Canvas Mat Border -->
-        <div class="flex flex-wrap items-center gap-2.5 text-[11px] font-mono-quiet">
-          <span class="text-muted font-sans">mat:</span>
-          <button type="button" onclick="setFocusPadding(0)" data-fp="0" class="quiet-link fe-pad-btn py-0 min-h-0">0px</button>
-          <button type="button" onclick="setFocusPadding(12)" data-fp="12" class="quiet-link fe-pad-btn py-0 min-h-0">12px</button>
-          <button type="button" onclick="setFocusPadding(24)" data-fp="24" class="quiet-link fe-pad-btn py-0 min-h-0">24px</button>
-          <button type="button" onclick="setFocusPadding(40)" data-fp="40" class="quiet-link fe-pad-btn py-0 min-h-0">40px</button>
         </div>
       </div>
 
@@ -2713,17 +2705,31 @@
 
     function getWorkTransform(w) {
       const t = w?.transform || {};
+      let cropTop = Math.max(0, Math.min(0.85, Number(t.cropTop) || 0));
+      let cropRight = Math.max(0, Math.min(0.85, Number(t.cropRight) || 0));
+      let cropBottom = Math.max(0, Math.min(0.85, Number(t.cropBottom) || 0));
+      let cropLeft = Math.max(0, Math.min(0.85, Number(t.cropLeft) || 0));
+      if (cropLeft + cropRight > 0.85) {
+        const scaleX = 0.85 / (cropLeft + cropRight);
+        cropLeft = Number((cropLeft * scaleX).toFixed(4));
+        cropRight = Number((cropRight * scaleX).toFixed(4));
+      }
+      if (cropTop + cropBottom > 0.85) {
+        const scaleY = 0.85 / (cropTop + cropBottom);
+        cropTop = Number((cropTop * scaleY).toFixed(4));
+        cropBottom = Number((cropBottom * scaleY).toFixed(4));
+      }
       return {
         rotate: Number(t.rotate) || 0,
         zoom: Math.max(1, Number(t.zoom) || 1),
         offsetX: Number(t.offsetX) || 0,
         offsetY: Number(t.offsetY) || 0,
         aspect: t.aspect || 'auto',
-        padding: Number(t.padding) || 0,
-        cropTop: Math.max(0, Math.min(0.45, Number(t.cropTop) || 0)),
-        cropRight: Math.max(0, Math.min(0.45, Number(t.cropRight) || 0)),
-        cropBottom: Math.max(0, Math.min(0.45, Number(t.cropBottom) || 0)),
-        cropLeft: Math.max(0, Math.min(0.45, Number(t.cropLeft) || 0)),
+        padding: 0,
+        cropTop,
+        cropRight,
+        cropBottom,
+        cropLeft,
         natRatio: Number(t.natRatio) || 0
       };
     }
@@ -2799,13 +2805,13 @@
       imgEl.style.transform = `translate(${t.offsetX}%, ${t.offsetY}%) scale(${t.zoom}) rotate(${t.rotate}deg)`;
       imgEl.style.transformOrigin = 'center center';
       if (frameEl) {
-        frameEl.style.padding = t.padding ? `${t.padding}px` : '';
+        frameEl.style.padding = '';
       }
     }
 
     function applyThumbPanZoom(frameEl, t) {
       if (!frameEl || !t) return;
-      frameEl.style.padding = t.padding ? `${t.padding}px` : '';
+      frameEl.style.padding = '';
       const stageEl = frameEl.querySelector('.art-thumb-stage');
       const targetEl = stageEl || frameEl.querySelector('img');
       if (targetEl) {
@@ -2886,9 +2892,6 @@
         } else if (t.aspect && t.aspect !== 'auto') {
           aspectStyle = `aspect-ratio: ${t.aspect};`;
           cropCls = 'crop-mode';
-        }
-        if (t.padding) {
-          aspectStyle += ` padding: ${t.padding}px;`;
         }
 
         const mediaHtml = useRotCrop
@@ -3830,10 +3833,9 @@
             const initNat = t.natRatio || 1;
             const { rotRatio } = getRotatedBounds(initNat, t.rotate);
             const croppedRatio = (rotRatio * visW) / visH;
-            const padStyle = t.padding ? `padding: ${t.padding}px;` : '';
             block.innerHTML = `
               <div class="text-center overflow-auto">
-                <div class="lb-rot-crop-frame" style="aspect-ratio: ${croppedRatio}; width: min(100%, calc(78vh * ${croppedRatio})); max-height: 78vh; ${padStyle}">
+                <div class="lb-rot-crop-frame" style="aspect-ratio: ${croppedRatio}; width: min(100%, calc(78vh * ${croppedRatio})); max-height: 78vh;">
                   <div class="art-rot-wrap">
                     <div class="art-crop-inner">
                       <img src="${url}" alt="${a.caption || w.title}" class="art-rot-img" />
@@ -4465,7 +4467,7 @@
       frameBox.style.width = `${visW * 100}%`;
       frameBox.style.height = `${visH * 100}%`;
 
-      stage.style.padding = focusTransform.padding ? `${Math.round(focusTransform.padding * 0.5)}px` : '';
+      stage.style.padding = '';
       applyCroppedRotatedLayout(cropWrap, cropInner, img, focusNatRatio, focusTransform);
 
       const presetKey = getFocusAspectPresetLabel(focusTransform);
@@ -4474,7 +4476,6 @@
       document.getElementById('fe-transform-readout').textContent = `${focusTransform.rotate}° · ${readoutLabel}`;
 
       document.querySelectorAll('.fe-aspect-btn').forEach(b => b.classList.toggle('active', b.dataset.fa === presetKey));
-      document.querySelectorAll('.fe-pad-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.fp) === focusTransform.padding));
     }
 
     window.openImageFocusEditor = async function(workId) {
@@ -4593,13 +4594,6 @@
         }
         focusTransform.aspect = aspect;
       }
-      StudioSound.snap();
-      syncFocusPreview();
-    };
-
-    window.setFocusPadding = function(px) {
-      if (!focusTransform) return;
-      focusTransform.padding = px;
       StudioSound.snap();
       syncFocusPreview();
     };
