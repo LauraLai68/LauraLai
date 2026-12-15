@@ -59,7 +59,6 @@
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
       overflow-x: hidden;
-      transition: background-color 0.25s ease, color 0.25s ease;
     }
 
     h1, h2, h3, h4, .font-heading {
@@ -159,7 +158,6 @@
       font-size: 16px;
       line-height: 1.45;
       letter-spacing: 0;
-      transition: color 0.15s ease;
       display: inline-flex;
       align-items: center;
       min-height: 30px;
@@ -812,18 +810,10 @@
     <button
       id="theme-toggle-btn"
       onclick="toggleLightDark()"
-      class="quiet-link text-muted hover:text-ink"
+      class="quiet-link font-mono-quiet text-[11px] tracking-[0.12em] lowercase"
       title="Switch between Paper and Charcoal"
       aria-label="Toggle theme"
-    >
-      <svg id="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"></path>
-      </svg>
-      <svg id="icon-sun" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="4"></circle>
-        <path d="M12 2.5v2.25M12 19.25v2.25M4.93 4.93l1.59 1.59M17.48 17.48l1.59 1.59M2.5 12h2.25M19.25 12h2.25M4.93 19.07l1.59-1.59M17.48 6.52l1.59-1.59"></path>
-      </svg>
-    </button>
+    >dark</button>
 
     <span id="studio-save-status" class="hidden font-mono-quiet text-[10px] tracking-[0.08em] text-muted"></span>
 
@@ -918,10 +908,13 @@
         <div id="tabs-bar">
           <!-- Rendered by JS -->
         </div>
-        <div id="public-layout-switch" class="hidden flex items-center gap-3 text-[13.5px] text-muted shrink-0">
-          <button id="switch-masonry" onclick="setPublicLayout('masonry')" class="artist-nav-link text-[13.5px]">masonry</button>
-          <span class="opacity-40 select-none">/</span>
-          <button id="switch-grid" onclick="setPublicLayout('uniform')" class="artist-nav-link text-[13.5px]">grid</button>
+        <div class="flex items-center gap-4 shrink-0">
+          <div id="public-layout-switch" class="hidden flex items-center gap-3 text-[13.5px] text-muted shrink-0">
+            <button id="switch-masonry" onclick="setPublicLayout('masonry')" class="artist-nav-link text-[13.5px]">masonry</button>
+            <span class="opacity-40 select-none">/</span>
+            <button id="switch-grid" onclick="setPublicLayout('uniform')" class="artist-nav-link text-[13.5px]">grid</button>
+          </div>
+          <button id="public-theme-toggle" type="button" onclick="toggleLightDark()" class="artist-nav-link text-[14px]">dark</button>
         </div>
       </nav>
     </header>
@@ -2861,10 +2854,13 @@
         root.style.setProperty('--font-body', "'EB Garamond', Georgia, 'Times New Roman', serif");
       }
 
-      // Moon / Sun icon state (inside hidden Studio bar)
+      // Plain-text dark/light toggle label
       const isDark = a.palette === 'charcoal' || a.palette === 'dusk';
-      document.getElementById('icon-moon')?.classList.toggle('hidden', isDark);
-      document.getElementById('icon-sun')?.classList.toggle('hidden', !isDark);
+      const themeLabel = isDark ? 'light' : 'dark';
+      const studioThemeBtn = document.getElementById('theme-toggle-btn');
+      const publicThemeBtn = document.getElementById('public-theme-toggle');
+      if (studioThemeBtn) studioThemeBtn.textContent = themeLabel;
+      if (publicThemeBtn) publicThemeBtn.textContent = themeLabel;
 
       // Site layout: Compact Top Header (default) vs Centered Top Header
       const isCentered = a.headerStyle === 'centered';
@@ -2909,7 +2905,15 @@
 
     window.toggleLightDark = function() {
       const next = (state.appearance.palette === 'charcoal' || state.appearance.palette === 'dusk') ? 'paper' : 'charcoal';
-      applyPalette(next);
+      if (isStudioUnlocked) {
+        applyPalette(next);
+      } else {
+        const p = PALETTES[next];
+        if (!p) return;
+        state.appearance.palette = next;
+        Object.assign(state.appearance, p);
+        applyAppearance();
+      }
     };
 
     window.applyPalette = function(key) {
