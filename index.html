@@ -442,13 +442,25 @@
     }
 
     /* =====================================================================
-       FOCUS EDITOR: DIRECT BORDER MIDPOINT RESIZE, CORNERS, TOP ROTATION
+       FOCUS EDITOR: STATIONARY CANVAS + INDEPENDENT BORDER CROP + ROTATION
        ===================================================================== */
-    .fe-frame-box {
+    .fe-canvas {
       position: relative;
-      border: 1px solid var(--ink);
       background-color: var(--frame);
+      user-select: none;
+    }
+    .fe-ghost-layer {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      opacity: 0.24;
+      pointer-events: none;
+    }
+    .fe-frame-box {
+      position: absolute;
+      border: 1px solid var(--ink);
       box-sizing: border-box;
+      z-index: 4;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
     .fe-frame-box.is-snapped {
@@ -460,13 +472,41 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      background-color: var(--frame);
+      box-sizing: border-box;
       cursor: grab;
       touch-action: none;
     }
     .fe-clip:active { cursor: grabbing; }
+    .art-rot-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    .fe-crop-inner,
+    .art-crop-inner {
+      position: absolute;
+      pointer-events: none;
+    }
+    .art-rot-img {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      max-width: none !important;
+      max-height: none !important;
+      display: block;
+      pointer-events: none;
+      user-select: none;
+    }
+    .lb-rot-crop-frame {
+      position: relative;
+      overflow: hidden;
+      margin-left: auto;
+      margin-right: auto;
+      background-color: var(--frame);
+      box-sizing: border-box;
+    }
 
     /* 4 Midpoint Border Grab Handles */
     .fe-edge-handle {
@@ -1260,27 +1300,36 @@
       <!-- Centered Interactive Preview Stage -->
       <div class="space-y-2">
         <div class="flex items-center justify-between gap-2 text-[11px] font-mono-quiet text-muted">
-          <span>drag border midpoints to resize · corners to zoom · top handle to rotate · image to pan</span>
-          <span id="fe-transform-readout" class="shrink-0">0° · 1.00× · original</span>
+          <span>drag any border or corner to crop · top handle to rotate · drag inside to move crop</span>
+          <span id="fe-transform-readout" class="shrink-0">0° · original</span>
         </div>
         <div id="fe-stage-wrap" class="w-full bg-frame border border-hairline flex items-center justify-center pt-12 pb-8 px-8 sm:px-12 min-h-[260px]">
-          <div id="fe-frame-box" class="fe-frame-box">
-            <div id="fe-rot-handle" class="fe-rot-handle" title="Drag to rotate (snaps every 45°)">
-              <span class="fe-rot-knob"></span>
-              <span class="fe-rot-stem"></span>
+          <div id="fe-canvas" class="fe-canvas">
+            <div class="fe-ghost-layer">
+              <img id="fe-ghost-img" class="art-rot-img" src="" alt="" />
             </div>
-            <div class="fe-edge-handle fe-edge-n" data-edge="n" title="Drag top border to resize"></div>
-            <div class="fe-edge-handle fe-edge-s" data-edge="s" title="Drag bottom border to resize"></div>
-            <div class="fe-edge-handle fe-edge-e" data-edge="e" title="Drag right border to resize"></div>
-            <div class="fe-edge-handle fe-edge-w" data-edge="w" title="Drag left border to resize"></div>
-            <div class="fe-corner-handle fe-corner-nw" data-corner="nw" title="Drag corner to zoom"></div>
-            <div class="fe-corner-handle fe-corner-ne" data-corner="ne" title="Drag corner to zoom"></div>
-            <div class="fe-corner-handle fe-corner-sw" data-corner="sw" title="Drag corner to zoom"></div>
-            <div class="fe-corner-handle fe-corner-se" data-corner="se" title="Drag corner to zoom"></div>
-            <div id="fe-stage" class="fe-clip select-none">
-              <img id="fe-preview-img" src="" alt="" class="w-full h-full object-cover pointer-events-none select-none" />
-              <div id="fe-guide-h" class="snap-guide-h"></div>
-              <div id="fe-guide-v" class="snap-guide-v"></div>
+            <div id="fe-frame-box" class="fe-frame-box">
+              <div id="fe-rot-handle" class="fe-rot-handle" title="Drag to rotate (snaps every 45°)">
+                <span class="fe-rot-knob"></span>
+                <span class="fe-rot-stem"></span>
+              </div>
+              <div class="fe-edge-handle fe-edge-n" data-edge="n" title="Drag top border to crop"></div>
+              <div class="fe-edge-handle fe-edge-s" data-edge="s" title="Drag bottom border to crop"></div>
+              <div class="fe-edge-handle fe-edge-e" data-edge="e" title="Drag right border to crop"></div>
+              <div class="fe-edge-handle fe-edge-w" data-edge="w" title="Drag left border to crop"></div>
+              <div class="fe-corner-handle fe-corner-nw" data-corner="nw" title="Drag corner to crop"></div>
+              <div class="fe-corner-handle fe-corner-ne" data-corner="ne" title="Drag corner to crop"></div>
+              <div class="fe-corner-handle fe-corner-sw" data-corner="sw" title="Drag corner to crop"></div>
+              <div class="fe-corner-handle fe-corner-se" data-corner="se" title="Drag corner to crop"></div>
+              <div id="fe-stage" class="fe-clip select-none">
+                <div id="fe-crop-wrap" class="art-rot-wrap">
+                  <div id="fe-crop-inner" class="fe-crop-inner">
+                    <img id="fe-preview-img" src="" alt="" class="art-rot-img" />
+                  </div>
+                </div>
+                <div id="fe-guide-h" class="snap-guide-h"></div>
+                <div id="fe-guide-v" class="snap-guide-v"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -1294,14 +1343,6 @@
           <button type="button" onclick="nudgeFocusRotate(-90)" class="quiet-link py-0 min-h-0">-90°</button>
           <button type="button" onclick="setFocusRotateZero()" class="quiet-link py-0 min-h-0" title="Reset rotation to 0°"><span id="fe-rot-val">0°</span></button>
           <button type="button" onclick="nudgeFocusRotate(90)" class="quiet-link py-0 min-h-0">+90°</button>
-        </div>
-
-        <!-- Quick Zoom -->
-        <div class="flex items-center gap-2 font-mono-quiet text-[11px]">
-          <span class="text-muted font-sans">zoom:</span>
-          <button type="button" onclick="nudgeFocusZoom(-0.25)" class="quiet-link px-1 py-0 min-h-0" aria-label="Zoom out">−</button>
-          <span id="fe-zoom-val" class="w-10 text-center">1.00×</span>
-          <button type="button" onclick="nudgeFocusZoom(0.25)" class="quiet-link px-1 py-0 min-h-0" aria-label="Zoom in">+</button>
         </div>
 
         <!-- Aspect Snap Presets -->
@@ -2635,8 +2676,79 @@
         offsetX: Number(t.offsetX) || 0,
         offsetY: Number(t.offsetY) || 0,
         aspect: t.aspect || 'auto',
-        padding: Number(t.padding) || 0
+        padding: Number(t.padding) || 0,
+        cropTop: Math.max(0, Math.min(0.45, Number(t.cropTop) || 0)),
+        cropRight: Math.max(0, Math.min(0.45, Number(t.cropRight) || 0)),
+        cropBottom: Math.max(0, Math.min(0.45, Number(t.cropBottom) || 0)),
+        cropLeft: Math.max(0, Math.min(0.45, Number(t.cropLeft) || 0)),
+        natRatio: Number(t.natRatio) || 0
       };
+    }
+
+    function getRotatedBounds(natRatio, rotateDeg) {
+      const r = Math.max(0.1, Number(natRatio) || 1);
+      const rad = (Number(rotateDeg) || 0) * Math.PI / 180;
+      const c = Math.abs(Math.cos(rad));
+      const s = Math.abs(Math.sin(rad));
+      const rotW = r * c + s;
+      const rotH = r * s + c;
+      return { rotW, rotH, rotRatio: rotW / rotH };
+    }
+
+    function hasCropOrRotate(t) {
+      return Boolean(t.rotate || t.cropTop || t.cropRight || t.cropBottom || t.cropLeft);
+    }
+
+    function positionRotatedImg(imgEl, natRatio, rotateDeg) {
+      if (!imgEl) return;
+      const r = Math.max(0.1, Number(natRatio) || 1);
+      const { rotW, rotH } = getRotatedBounds(r, rotateDeg);
+      imgEl.style.width = `${(r / rotW) * 100}%`;
+      imgEl.style.height = `${(1 / rotH) * 100}%`;
+      imgEl.style.left = '50%';
+      imgEl.style.top = '50%';
+      imgEl.style.transform = `translate(-50%, -50%) rotate(${rotateDeg}deg)`;
+      imgEl.style.transformOrigin = 'center center';
+    }
+
+    function applyCroppedRotatedLayout(wrapEl, innerEl, imgEl, natRatio, t, matchBoxRatio = null) {
+      const visW = Math.max(0.1, 1 - t.cropLeft - t.cropRight);
+      const visH = Math.max(0.1, 1 - t.cropTop - t.cropBottom);
+      const { rotRatio } = getRotatedBounds(natRatio, t.rotate);
+      const croppedRatio = (rotRatio * visW) / visH;
+
+      if (wrapEl) {
+        if (matchBoxRatio && Math.abs(matchBoxRatio - croppedRatio) > 0.01) {
+          wrapEl.style.position = 'absolute';
+          wrapEl.style.left = '50%';
+          wrapEl.style.top = '50%';
+          wrapEl.style.transform = 'translate(-50%, -50%)';
+          wrapEl.style.aspectRatio = String(croppedRatio);
+          if (matchBoxRatio > croppedRatio) {
+            wrapEl.style.width = '100%';
+            wrapEl.style.height = 'auto';
+          } else {
+            wrapEl.style.height = '100%';
+            wrapEl.style.width = 'auto';
+          }
+        } else {
+          wrapEl.style.position = 'relative';
+          wrapEl.style.left = '';
+          wrapEl.style.top = '';
+          wrapEl.style.transform = '';
+          wrapEl.style.aspectRatio = '';
+          wrapEl.style.width = '100%';
+          wrapEl.style.height = '100%';
+        }
+      }
+      if (innerEl) {
+        innerEl.style.width = `${(1 / visW) * 100}%`;
+        innerEl.style.height = `${(1 / visH) * 100}%`;
+        innerEl.style.left = `${-(t.cropLeft / visW) * 100}%`;
+        innerEl.style.top = `${-(t.cropTop / visH) * 100}%`;
+      }
+      positionRotatedImg(imgEl, natRatio, t.rotate);
+      return croppedRatio;
     }
 
     function applyWorkTransformToImg(imgEl, frameEl, t) {
@@ -2687,17 +2799,29 @@
         const multiCount = (w.assets?.length || 0) > 1 ? `+${w.assets.length - 1}` : '';
         const mark = has3D ? '3d' : (hasVid ? 'video' : multiCount);
 
+        const useRotCrop = hasCropOrRotate(t);
+        const visW = Math.max(0.1, 1 - t.cropLeft - t.cropRight);
+        const visH = Math.max(0.1, 1 - t.cropTop - t.cropBottom);
+        const initNat = t.natRatio || 1;
+        const { rotRatio: initRotRatio } = getRotatedBounds(initNat, t.rotate);
+        const initCroppedRatio = (initRotRatio * visW) / visH;
+
         let aspectStyle = '';
         let cropCls = '';
+        let fixedBoxRatio = null;
         if (!isMasonry) {
           aspectStyle = `aspect-ratio: ${state.appearance.uniformAspect};`;
           cropCls = 'crop-mode';
+          fixedBoxRatio = parseAspectRatio(state.appearance.uniformAspect, 1);
         } else if (w.framing && w.framing !== 'natural') {
           const map = { portrait: '3/4', square: '1/1', landscape: '4/3' };
           if (map[w.framing]) {
             aspectStyle = `aspect-ratio: ${map[w.framing]};`;
             cropCls = 'crop-mode';
+            fixedBoxRatio = parseAspectRatio(map[w.framing], 1);
           }
+        } else if (useRotCrop) {
+          aspectStyle = `aspect-ratio: ${initCroppedRatio};`;
         } else if (t.aspect && t.aspect !== 'auto') {
           aspectStyle = `aspect-ratio: ${t.aspect};`;
           cropCls = 'crop-mode';
@@ -2706,10 +2830,14 @@
           aspectStyle += ` padding: ${t.padding}px;`;
         }
 
+        const mediaHtml = useRotCrop
+          ? `<div class="art-rot-wrap"><div class="art-crop-inner"><img src="${coverSrc}" alt="${w.title}" loading="lazy" class="art-rot-img" /></div></div>`
+          : `<img src="${coverSrc}" alt="${w.title}" loading="lazy" />`;
+
         article.innerHTML = `
           <div class="art-inner">
             <div class="art-frame ${cropCls} ${isThumbTarget ? 'thumb-editing' : ''}" style="${aspectStyle}">
-              <img src="${coverSrc}" alt="${w.title}" loading="lazy" />
+              ${mediaHtml}
               ${showStudioTools && !isThumbTarget ? `
                 <button type="button" class="card-tool-btn card-tool-grab" title="Drag to reorder" aria-label="Drag to reorder">
                   <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor">
@@ -2742,7 +2870,26 @@
 
         const frame = article.querySelector('.art-frame');
         const img = article.querySelector('img');
-        applyWorkTransformToImg(img, frame, t);
+        if (useRotCrop) {
+          const rotWrap = article.querySelector('.art-rot-wrap');
+          const cropInner = article.querySelector('.art-crop-inner');
+          applyCroppedRotatedLayout(rotWrap, cropInner, img, initNat, t, fixedBoxRatio);
+          if (img) {
+            img.addEventListener('load', () => {
+              if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                const realNat = img.naturalWidth / img.naturalHeight;
+                const realRatio = applyCroppedRotatedLayout(rotWrap, cropInner, img, realNat, t, fixedBoxRatio);
+                if (isMasonry && (!w.framing || w.framing === 'natural')) {
+                  frame.style.aspectRatio = String(realRatio);
+                }
+              }
+              resizeMasonryCard(article);
+            });
+          }
+        } else {
+          applyWorkTransformToImg(img, frame, t);
+          if (img) img.addEventListener('load', () => resizeMasonryCard(article));
+        }
 
         frame.addEventListener('click', () => {
           if (Date.now() < dragCooldownUntil) return;
@@ -2769,7 +2916,6 @@
           bindInlineThumbnailGestures(frame, w.id);
         }
 
-        if (img) img.addEventListener('load', () => resizeMasonryCard(article));
         if (masonryRO) masonryRO.observe(article.querySelector('.art-inner'));
         container.appendChild(article);
         resizeMasonryCard(article);
@@ -3616,10 +3762,49 @@
           const url = await resolveUrl(a);
           const t = getWorkTransform(w);
           const isPrimaryImg = w.assets.indexOf(a) === 0;
-          const rotateStyle = (isPrimaryImg && t.rotate) ? `style="transform: rotate(${t.rotate}deg);"` : '';
+          if (isPrimaryImg && hasCropOrRotate(t)) {
+            const visW = Math.max(0.1, 1 - t.cropLeft - t.cropRight);
+            const visH = Math.max(0.1, 1 - t.cropTop - t.cropBottom);
+            const initNat = t.natRatio || 1;
+            const { rotRatio } = getRotatedBounds(initNat, t.rotate);
+            const croppedRatio = (rotRatio * visW) / visH;
+            const padStyle = t.padding ? `padding: ${t.padding}px;` : '';
+            block.innerHTML = `
+              <div class="text-center overflow-auto">
+                <div class="lb-rot-crop-frame" style="aspect-ratio: ${croppedRatio}; width: min(100%, calc(78vh * ${croppedRatio})); max-height: 78vh; ${padStyle}">
+                  <div class="art-rot-wrap">
+                    <div class="art-crop-inner">
+                      <img src="${url}" alt="${a.caption || w.title}" class="art-rot-img" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-muted pt-1">
+                <span>${a.caption || ''}</span>
+                <button onclick="downloadWatermarked('${url}', '${(w.title || 'artwork').replace(/[^a-z0-9]/gi, '_')}.png')" class="quiet-link text-[11px] underline underline-offset-4">
+                  save image
+                </button>
+              </div>
+            `;
+            stack.appendChild(block);
+            const lbFrame = block.querySelector('.lb-rot-crop-frame');
+            const rotWrap = block.querySelector('.art-rot-wrap');
+            const cropInner = block.querySelector('.art-crop-inner');
+            const lbImg = block.querySelector('img');
+            applyCroppedRotatedLayout(rotWrap, cropInner, lbImg, initNat, t);
+            lbImg?.addEventListener('load', () => {
+              if (lbImg.naturalWidth > 0 && lbImg.naturalHeight > 0) {
+                const realNat = lbImg.naturalWidth / lbImg.naturalHeight;
+                const realRatio = applyCroppedRotatedLayout(rotWrap, cropInner, lbImg, realNat, t);
+                lbFrame.style.aspectRatio = String(realRatio);
+                lbFrame.style.width = `min(100%, calc(78vh * ${realRatio}))`;
+              }
+            });
+            continue;
+          }
           block.innerHTML = `
             <div class="text-center overflow-auto">
-              <img src="${url}" alt="${a.caption || w.title}" ${rotateStyle} class="zoomable-img max-w-full max-h-[78vh] mx-auto block" onclick="this.classList.toggle('is-zoomed')" title="Click to zoom" />
+              <img src="${url}" alt="${a.caption || w.title}" class="zoomable-img max-w-full max-h-[78vh] mx-auto block" onclick="this.classList.toggle('is-zoomed')" title="Click to zoom" />
             </div>
             <div class="flex items-center justify-between text-[11px] text-muted pt-1">
               <span>${a.caption || ''}</span>
@@ -4158,41 +4343,73 @@
       return `${parseAspectRatio(aspectStr, focusNatRatio).toFixed(2)}:1`;
     }
 
-    function getFocusMaxBoxDims() {
+    function getFocusAspectPresetLabel(t) {
+      if (!t) return 'original';
+      const visW = Math.max(0.1, 1 - t.cropLeft - t.cropRight);
+      const visH = Math.max(0.1, 1 - t.cropTop - t.cropBottom);
+      if (visW >= 0.995 && visH >= 0.995) return 'auto';
+      const { rotRatio } = getRotatedBounds(focusNatRatio, t.rotate);
+      const curRatio = (rotRatio * visW) / visH;
+      const presets = [
+        { key: '1/1', r: 1 },
+        { key: '4/5', r: 0.8 },
+        { key: '3/4', r: 0.75 },
+        { key: '4/3', r: 4 / 3 },
+        { key: '16/9', r: 16 / 9 }
+      ];
+      for (const p of presets) {
+        if (Math.abs(curRatio - p.r) <= 0.025) return p.key;
+      }
+      return `${curRatio.toFixed(2)}:1`;
+    }
+
+    function getFocusMaxCanvasDims() {
       const wrap = document.getElementById('fe-stage-wrap');
       const wrapW = wrap ? wrap.getBoundingClientRect().width : 520;
-      const maxW = Math.min(440, Math.max(200, (wrapW || 520) - 96));
-      const maxH = Math.min(340, Math.max(180, Math.round(window.innerHeight * 0.38)));
+      const maxW = Math.min(460, Math.max(200, (wrapW || 520) - 96));
+      const maxH = Math.min(350, Math.max(180, Math.round(window.innerHeight * 0.39)));
       return { maxW, maxH };
     }
 
-    function syncFocusPreview(preserveBoxSize = false) {
-      const img = document.getElementById('fe-preview-img');
-      const stage = document.getElementById('fe-stage');
+    function syncFocusPreview() {
+      const canvasEl = document.getElementById('fe-canvas');
       const frameBox = document.getElementById('fe-frame-box');
-      if (!img || !stage || !frameBox || !focusTransform) return;
+      const stage = document.getElementById('fe-stage');
+      const cropWrap = document.getElementById('fe-crop-wrap');
+      const cropInner = document.getElementById('fe-crop-inner');
+      const img = document.getElementById('fe-preview-img');
+      const ghostImg = document.getElementById('fe-ghost-img');
+      if (!canvasEl || !frameBox || !stage || !img || !focusTransform) return;
 
-      if (!preserveBoxSize) {
-        const { maxW, maxH } = getFocusMaxBoxDims();
-        const ratio = parseAspectRatio(focusTransform.aspect, focusNatRatio);
-        let w = maxW;
-        let h = w / ratio;
-        if (h > maxH) {
-          h = maxH;
-          w = h * ratio;
-        }
-        frameBox.style.width = `${Math.round(w)}px`;
-        frameBox.style.height = `${Math.round(h)}px`;
+      const { maxW, maxH } = getFocusMaxCanvasDims();
+      const { rotRatio } = getRotatedBounds(focusNatRatio, focusTransform.rotate);
+      let cw = maxW;
+      let ch = cw / rotRatio;
+      if (ch > maxH) {
+        ch = maxH;
+        cw = ch * rotRatio;
       }
+      canvasEl.style.width = `${Math.round(cw)}px`;
+      canvasEl.style.height = `${Math.round(ch)}px`;
 
-      applyWorkTransformToImg(img, stage, focusTransform);
+      positionRotatedImg(ghostImg, focusNatRatio, focusTransform.rotate);
 
+      const visW = Math.max(0.1, 1 - focusTransform.cropLeft - focusTransform.cropRight);
+      const visH = Math.max(0.1, 1 - focusTransform.cropTop - focusTransform.cropBottom);
+      frameBox.style.left = `${focusTransform.cropLeft * 100}%`;
+      frameBox.style.top = `${focusTransform.cropTop * 100}%`;
+      frameBox.style.width = `${visW * 100}%`;
+      frameBox.style.height = `${visH * 100}%`;
+
+      stage.style.padding = focusTransform.padding ? `${Math.round(focusTransform.padding * 0.5)}px` : '';
+      applyCroppedRotatedLayout(cropWrap, cropInner, img, focusNatRatio, focusTransform);
+
+      const presetKey = getFocusAspectPresetLabel(focusTransform);
+      const readoutLabel = presetKey === 'auto' ? 'original' : presetKey.replace('/', ':');
       document.getElementById('fe-rot-val').textContent = `${focusTransform.rotate}°`;
-      document.getElementById('fe-zoom-val').textContent = `${focusTransform.zoom.toFixed(2)}×`;
-      document.getElementById('fe-transform-readout').textContent =
-        `${focusTransform.rotate}° · ${focusTransform.zoom.toFixed(2)}× · ${formatAspectLabel(focusTransform.aspect)}`;
+      document.getElementById('fe-transform-readout').textContent = `${focusTransform.rotate}° · ${readoutLabel}`;
 
-      document.querySelectorAll('.fe-aspect-btn').forEach(b => b.classList.toggle('active', b.dataset.fa === focusTransform.aspect));
+      document.querySelectorAll('.fe-aspect-btn').forEach(b => b.classList.toggle('active', b.dataset.fa === presetKey));
       document.querySelectorAll('.fe-pad-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.fp) === focusTransform.padding));
     }
 
@@ -4208,16 +4425,19 @@
       if (delBtn) delBtn.textContent = 'delete work';
 
       focusTransform = getWorkTransform(w);
+      if (focusTransform.natRatio > 0) focusNatRatio = focusTransform.natRatio;
       focusAssets = JSON.parse(JSON.stringify(w.assets || []));
 
       const coverSrc = await getWorkCoverUrl(w);
       const previewImg = document.getElementById('fe-preview-img');
+      const ghostImg = document.getElementById('fe-ghost-img');
       previewImg.onload = () => {
         if (previewImg.naturalWidth > 0 && previewImg.naturalHeight > 0) {
           focusNatRatio = previewImg.naturalWidth / previewImg.naturalHeight;
-          syncFocusPreview(false);
+          syncFocusPreview();
         }
       };
+      ghostImg.src = coverSrc;
       previewImg.src = coverSrc;
       if (previewImg.complete && previewImg.naturalWidth > 0) {
         focusNatRatio = previewImg.naturalWidth / previewImg.naturalHeight;
@@ -4240,7 +4460,7 @@
       renderFocusAssets();
       document.getElementById('focus-editor-modal').classList.add('open');
       document.body.style.overflow = 'hidden';
-      syncFocusPreview(false);
+      syncFocusPreview();
       StudioSound.lift();
     };
 
@@ -4256,9 +4476,12 @@
 
     window.resetFocusTransform = function() {
       if (!focusTransform) return;
-      focusTransform = { rotate: 0, zoom: 1, offsetX: 0, offsetY: 0, aspect: 'auto', padding: 0 };
+      focusTransform = {
+        rotate: 0, zoom: 1, offsetX: 0, offsetY: 0, aspect: 'auto', padding: 0,
+        cropTop: 0, cropRight: 0, cropBottom: 0, cropLeft: 0, natRatio: focusNatRatio
+      };
       StudioSound.snap();
-      syncFocusPreview(false);
+      syncFocusPreview();
     };
 
     window.nudgeFocusRotate = function(delta) {
@@ -4268,37 +4491,53 @@
       if (next < -180) next += 360;
       focusTransform.rotate = next;
       StudioSound.snap();
-      syncFocusPreview(true);
+      syncFocusPreview();
     };
 
     window.setFocusRotateZero = function() {
       if (!focusTransform) return;
       focusTransform.rotate = 0;
       StudioSound.snap();
-      syncFocusPreview(true);
-    };
-
-    window.nudgeFocusZoom = function(delta) {
-      if (!focusTransform) return;
-      const raw = Math.max(1, Math.min(2.5, Number((focusTransform.zoom + delta).toFixed(2))));
-      const res = snapValue(raw, [1, 1.25, 1.5, 2, 2.5], 0.05);
-      focusTransform.zoom = Number(res.value.toFixed(2));
-      StudioSound.snap();
-      syncFocusPreview(true);
+      syncFocusPreview();
     };
 
     window.setFocusCanvasAspect = function(aspect) {
       if (!focusTransform) return;
-      focusTransform.aspect = aspect;
+      if (!aspect || aspect === 'auto') {
+        focusTransform.cropTop = 0;
+        focusTransform.cropRight = 0;
+        focusTransform.cropBottom = 0;
+        focusTransform.cropLeft = 0;
+        focusTransform.aspect = 'auto';
+      } else {
+        const { rotRatio } = getRotatedBounds(focusNatRatio, focusTransform.rotate);
+        const targetRatio = parseAspectRatio(aspect, rotRatio);
+        if (rotRatio > targetRatio) {
+          const visW = Math.max(0.15, Math.min(1, targetRatio / rotRatio));
+          const insetX = Number(((1 - visW) / 2).toFixed(4));
+          focusTransform.cropTop = 0;
+          focusTransform.cropBottom = 0;
+          focusTransform.cropLeft = insetX;
+          focusTransform.cropRight = insetX;
+        } else {
+          const visH = Math.max(0.15, Math.min(1, rotRatio / targetRatio));
+          const insetY = Number(((1 - visH) / 2).toFixed(4));
+          focusTransform.cropLeft = 0;
+          focusTransform.cropRight = 0;
+          focusTransform.cropTop = insetY;
+          focusTransform.cropBottom = insetY;
+        }
+        focusTransform.aspect = aspect;
+      }
       StudioSound.snap();
-      syncFocusPreview(false);
+      syncFocusPreview();
     };
 
     window.setFocusPadding = function(px) {
       if (!focusTransform) return;
       focusTransform.padding = px;
       StudioSound.snap();
-      syncFocusPreview(true);
+      syncFocusPreview();
     };
 
     function renderFocusAssets() {
@@ -4370,12 +4609,13 @@
       const tabs = Array.from(document.querySelectorAll('.fe-tab-cb:checked')).map(c => c.value);
       const firstImg = focusAssets.find(a => a.type === 'image');
 
+      const cropModified = hasCropOrRotate(focusTransform);
       state.works[idx] = {
         ...state.works[idx],
         title, year, description, published, tabs,
-        framing: (focusTransform.aspect && focusTransform.aspect !== 'auto') ? 'natural' : (state.works[idx].framing || 'natural'),
+        framing: cropModified ? 'natural' : (state.works[idx].framing || 'natural'),
         assets: focusAssets,
-        transform: { ...focusTransform },
+        transform: { ...focusTransform, natRatio: focusNatRatio },
         coverBlobId: firstImg?.blobId || (firstImg?.url ? null : state.works[idx].coverBlobId),
         coverUrl: firstImg?.url || state.works[idx].coverUrl,
         coverDemo: (firstImg?.url || firstImg?.blobId) ? null : (firstImg?.demo || state.works[idx].coverDemo)
@@ -4402,81 +4642,111 @@
       if (id) enterThumbnailMode(id);
     };
 
-    // Focus Editor Direct Border Midpoint Resize, Corner Zoom, Top Rotation & Stage Pan/Pinch
+    // Focus Editor: Stationary Canvas + Independent Border/Corner Crop + Rotation
     (function initFocusDirectHandles() {
+      const canvasEl = document.getElementById('fe-canvas');
       const box = document.getElementById('fe-frame-box');
       const stage = document.getElementById('fe-stage');
       const rotHandle = document.getElementById('fe-rot-handle');
-      if (!box || !stage) return;
+      if (!canvasEl || !box || !stage) return;
 
-      // 1. 4 Midpoint Border Resize Handles
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const minVis = 0.15;
+
+      function applyEdgeCropDelta(edge, dxFrac, dyFrac, snapBase) {
+        let top = snapBase.top;
+        let right = snapBase.right;
+        let bottom = snapBase.bottom;
+        let left = snapBase.left;
+        let snapped = false;
+
+        if (edge === 'e') {
+          right = clamp(snapBase.right - dxFrac, 0, 1 - left - minVis);
+          if (right < 0.025) { right = 0; snapped = true; }
+        } else if (edge === 'w') {
+          left = clamp(snapBase.left + dxFrac, 0, 1 - right - minVis);
+          if (left < 0.025) { left = 0; snapped = true; }
+        } else if (edge === 's') {
+          bottom = clamp(snapBase.bottom - dyFrac, 0, 1 - top - minVis);
+          if (bottom < 0.025) { bottom = 0; snapped = true; }
+        } else if (edge === 'n') {
+          top = clamp(snapBase.top + dyFrac, 0, 1 - bottom - minVis);
+          if (top < 0.025) { top = 0; snapped = true; }
+        }
+        return { top, right, bottom, left, snapped };
+      }
+
+      // 1. 4 Midpoint Border Crop Handles (image stays 100% stationary underneath)
       box.querySelectorAll('[data-edge]').forEach(handle => {
         const edge = handle.dataset.edge;
-        let active = false, startX = 0, startY = 0, startW = 0, startH = 0, maxW = 440, maxH = 340;
+        let active = false, startX = 0, startY = 0, cw = 300, ch = 300;
+        let snapBase = { top: 0, right: 0, bottom: 0, left: 0 };
+        let wasSnapped = false;
 
         handle.addEventListener('pointerdown', (e) => {
           if (!focusTransform) return;
           e.preventDefault();
           e.stopPropagation();
           active = true;
+          wasSnapped = false;
           startX = e.clientX;
           startY = e.clientY;
-          const r = box.getBoundingClientRect();
-          startW = r.width;
-          startH = r.height;
-          ({ maxW, maxH } = getFocusMaxBoxDims());
+          const cr = canvasEl.getBoundingClientRect();
+          cw = Math.max(80, cr.width);
+          ch = Math.max(80, cr.height);
+          snapBase = {
+            top: focusTransform.cropTop,
+            right: focusTransform.cropRight,
+            bottom: focusTransform.cropBottom,
+            left: focusTransform.cropLeft
+          };
           handle.setPointerCapture?.(e.pointerId);
           StudioSound.lift();
         });
 
         handle.addEventListener('pointermove', (e) => {
           if (!active || !focusTransform) return;
-          const dx = e.clientX - startX;
-          const dy = e.clientY - startY;
-          let newW = startW;
-          let newH = startH;
-          if (edge === 'e') newW = startW + dx * 2;
-          else if (edge === 'w') newW = startW - dx * 2;
-          else if (edge === 's') newH = startH + dy * 2;
-          else if (edge === 'n') newH = startH - dy * 2;
+          const res = applyEdgeCropDelta(edge, (e.clientX - startX) / cw, (e.clientY - startY) / ch, snapBase);
+          let { top, right, bottom, left, snapped } = res;
 
-          newW = Math.max(100, Math.min(maxW, newW));
-          newH = Math.max(100, Math.min(maxH, newH));
-
-          const ratioStops = [
-            { label: 'auto', r: focusNatRatio },
-            { label: '1/1', r: 1 },
-            { label: '4/5', r: 0.8 },
-            { label: '3/4', r: 0.75 },
-            { label: '4/3', r: 4 / 3 },
-            { label: '16/9', r: 16 / 9 }
-          ];
-          const rawRatio = newW / newH;
-          let snappedLabel = null;
-          for (const stop of ratioStops) {
-            if (Math.abs(rawRatio - stop.r) <= 0.045) {
-              snappedLabel = stop.label;
-              if (edge === 'e' || edge === 'w') {
-                newW = Math.max(100, Math.min(maxW, newH * stop.r));
-              } else {
-                newH = Math.max(100, Math.min(maxH, newW / stop.r));
+          // Also snap the dragged edge to standard aspect ratios when close
+          if (!snapped) {
+            const { rotRatio } = getRotatedBounds(focusNatRatio, focusTransform.rotate);
+            const visW = 1 - left - right;
+            const visH = 1 - top - bottom;
+            const curRatio = (rotRatio * visW) / visH;
+            for (const targetR of [rotRatio, 1, 0.8, 0.75, 4 / 3, 16 / 9]) {
+              if (Math.abs(curRatio - targetR) <= 0.04) {
+                if (edge === 'e' || edge === 'w') {
+                  const targetVisW = (targetR * visH) / rotRatio;
+                  const cand = edge === 'e' ? (1 - left - targetVisW) : (1 - right - targetVisW);
+                  if (cand >= 0 && cand <= (edge === 'e' ? 1 - left - minVis : 1 - right - minVis)) {
+                    if (edge === 'e') right = cand; else left = cand;
+                    snapped = true;
+                    break;
+                  }
+                } else {
+                  const targetVisH = (rotRatio * visW) / targetR;
+                  const cand = edge === 's' ? (1 - top - targetVisH) : (1 - bottom - targetVisH);
+                  if (cand >= 0 && cand <= (edge === 's' ? 1 - top - minVis : 1 - bottom - minVis)) {
+                    if (edge === 's') bottom = cand; else top = cand;
+                    snapped = true;
+                    break;
+                  }
+                }
               }
-              break;
             }
           }
 
-          if (snappedLabel) {
-            if (focusTransform.aspect !== snappedLabel) StudioSound.snap();
-            focusTransform.aspect = snappedLabel;
-            box.classList.add('is-snapped');
-          } else {
-            focusTransform.aspect = `${Math.round(newW)}/${Math.round(newH)}`;
-            box.classList.remove('is-snapped');
-          }
+          if (snapped && !wasSnapped) StudioSound.snap();
+          wasSnapped = snapped;
+          box.classList.toggle('is-snapped', snapped);
 
-          box.style.width = `${Math.round(newW)}px`;
-          box.style.height = `${Math.round(newH)}px`;
-          syncFocusPreview(true);
+          focusTransform.cropTop = Number(top.toFixed(4));
+          focusTransform.cropRight = Number(right.toFixed(4));
+          focusTransform.cropBottom = Number(bottom.toFixed(4));
+          focusTransform.cropLeft = Number(left.toFixed(4));
+          syncFocusPreview();
         });
 
         const endEdge = () => {
@@ -4484,39 +4754,59 @@
           active = false;
           box.classList.remove('is-snapped');
           StudioSound.drop();
-          syncFocusPreview(false);
         };
         handle.addEventListener('pointerup', endEdge);
         handle.addEventListener('pointercancel', endEdge);
       });
 
-      // 2. 4 Corner Proportional Zoom Handles
+      // 2. 4 Corner Crop Handles (adjusts ONLY the two adjacent borders; image stays stationary)
       box.querySelectorAll('[data-corner]').forEach(handle => {
-        let active = false, cx = 0, cy = 0, startDist = 1, startZoom = 1;
+        const corner = handle.dataset.corner;
+        let active = false, startX = 0, startY = 0, cw = 300, ch = 300;
+        let snapBase = { top: 0, right: 0, bottom: 0, left: 0 };
+        let wasSnapped = false;
 
         handle.addEventListener('pointerdown', (e) => {
           if (!focusTransform) return;
           e.preventDefault();
           e.stopPropagation();
           active = true;
-          const r = box.getBoundingClientRect();
-          cx = r.left + r.width / 2;
-          cy = r.top + r.height / 2;
-          startDist = Math.max(20, Math.hypot(e.clientX - cx, e.clientY - cy));
-          startZoom = focusTransform.zoom;
+          wasSnapped = false;
+          startX = e.clientX;
+          startY = e.clientY;
+          const cr = canvasEl.getBoundingClientRect();
+          cw = Math.max(80, cr.width);
+          ch = Math.max(80, cr.height);
+          snapBase = {
+            top: focusTransform.cropTop,
+            right: focusTransform.cropRight,
+            bottom: focusTransform.cropBottom,
+            left: focusTransform.cropLeft
+          };
           handle.setPointerCapture?.(e.pointerId);
           StudioSound.lift();
         });
 
         handle.addEventListener('pointermove', (e) => {
           if (!active || !focusTransform) return;
-          const dist = Math.hypot(e.clientX - cx, e.clientY - cy);
-          const rawZoom = Math.max(1, Math.min(2.5, startZoom * (dist / startDist)));
-          const res = snapValue(rawZoom, [1, 1.25, 1.5, 2, 2.5], 0.05);
-          if (res.snapped && focusTransform.zoom !== res.value) StudioSound.snap();
-          box.classList.toggle('is-snapped', res.snapped);
-          focusTransform.zoom = Number(res.value.toFixed(2));
-          syncFocusPreview(true);
+          const dxFrac = (e.clientX - startX) / cw;
+          const dyFrac = (e.clientY - startY) / ch;
+          const horizEdge = corner.includes('e') ? 'e' : 'w';
+          const vertEdge = corner.includes('s') ? 's' : 'n';
+
+          const rH = applyEdgeCropDelta(horizEdge, dxFrac, dyFrac, snapBase);
+          const rV = applyEdgeCropDelta(vertEdge, dxFrac, dyFrac, snapBase);
+
+          const snapped = rH.snapped || rV.snapped;
+          if (snapped && !wasSnapped) StudioSound.snap();
+          wasSnapped = snapped;
+          box.classList.toggle('is-snapped', snapped);
+
+          focusTransform.cropLeft = Number((horizEdge === 'w' ? rH.left : snapBase.left).toFixed(4));
+          focusTransform.cropRight = Number((horizEdge === 'e' ? rH.right : snapBase.right).toFixed(4));
+          focusTransform.cropTop = Number((vertEdge === 'n' ? rV.top : snapBase.top).toFixed(4));
+          focusTransform.cropBottom = Number((vertEdge === 's' ? rV.bottom : snapBase.bottom).toFixed(4));
+          syncFocusPreview();
         });
 
         const endCorner = () => {
@@ -4529,7 +4819,7 @@
         handle.addEventListener('pointercancel', endCorner);
       });
 
-      // 3. Top Rotation Handle
+      // 3. Top Rotation Handle (rotates full stationary image without clipping)
       if (rotHandle) {
         let active = false, cx = 0, cy = 0;
 
@@ -4538,7 +4828,7 @@
           e.preventDefault();
           e.stopPropagation();
           active = true;
-          const r = box.getBoundingClientRect();
+          const r = canvasEl.getBoundingClientRect();
           cx = r.left + r.width / 2;
           cy = r.top + r.height / 2;
           rotHandle.setPointerCapture?.(e.pointerId);
@@ -4554,7 +4844,7 @@
           if (res.snapped && focusTransform.rotate !== res.value) StudioSound.snap();
           box.classList.toggle('is-snapped', res.snapped);
           focusTransform.rotate = res.value;
-          syncFocusPreview(true);
+          syncFocusPreview();
         });
 
         const endRot = () => {
@@ -4567,90 +4857,73 @@
         rotHandle.addEventListener('pointercancel', endRot);
       }
 
-      // 4. Stage Pan + iPad Pinch-to-Zoom + Wheel Zoom
-      const pointers = new Map();
-      let sx = 0, sy = 0, ox = 0, oy = 0, pinchDist = 0, pinchZoom = 1;
+      // 4. Drag inside stage to slide crop window (only moves within cropped slack; never slides image off-canvas)
+      let panning = false, sx = 0, sy = 0, cw = 300, ch = 300;
+      let startBase = { top: 0, right: 0, bottom: 0, left: 0 };
 
       stage.addEventListener('pointerdown', (e) => {
         if (!focusTransform) return;
         e.preventDefault();
+        panning = true;
+        sx = e.clientX;
+        sy = e.clientY;
+        const cr = canvasEl.getBoundingClientRect();
+        cw = Math.max(80, cr.width);
+        ch = Math.max(80, cr.height);
+        startBase = {
+          top: focusTransform.cropTop,
+          right: focusTransform.cropRight,
+          bottom: focusTransform.cropBottom,
+          left: focusTransform.cropLeft
+        };
+        stage.style.cursor = 'grabbing';
         stage.setPointerCapture?.(e.pointerId);
-        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        if (pointers.size === 1) {
-          sx = e.clientX;
-          sy = e.clientY;
-          ox = focusTransform.offsetX;
-          oy = focusTransform.offsetY;
-          stage.style.cursor = 'grabbing';
-        } else if (pointers.size === 2) {
-          const [p1, p2] = Array.from(pointers.values());
-          pinchDist = Math.max(10, Math.hypot(p2.x - p1.x, p2.y - p1.y));
-          pinchZoom = focusTransform.zoom;
-        }
       });
 
       stage.addEventListener('pointermove', (e) => {
-        if (!pointers.has(e.pointerId) || !focusTransform) return;
-        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (!panning || !focusTransform) return;
+        const visW = Math.max(0.1, 1 - startBase.left - startBase.right);
+        const visH = Math.max(0.1, 1 - startBase.top - startBase.bottom);
+        const slackX = 1 - visW;
+        const slackY = 1 - visH;
+        if (slackX <= 0.002 && slackY <= 0.002) return;
 
-        if (pointers.size === 1) {
-          const rect = stage.getBoundingClientRect();
-          const dx = ((e.clientX - sx) / Math.max(100, rect.width)) * 100;
-          const dy = ((e.clientY - sy) / Math.max(100, rect.height)) * 100;
-          let nx = Math.max(-45, Math.min(45, ox + dx));
-          let ny = Math.max(-45, Math.min(45, oy + dy));
+        let newLeft = clamp(startBase.left + (e.clientX - sx) / cw, 0, slackX);
+        let newTop = clamp(startBase.top + (e.clientY - sy) / ch, 0, slackY);
 
-          const snapX = Math.abs(nx) < 2.2;
-          const snapY = Math.abs(ny) < 2.2;
-          if (snapX) {
-            if (focusTransform.offsetX !== 0) StudioSound.snap();
-            nx = 0;
-          }
-          if (snapY) {
-            if (focusTransform.offsetY !== 0) StudioSound.snap();
-            ny = 0;
-          }
-          document.getElementById('fe-guide-v')?.classList.toggle('active', snapX);
-          document.getElementById('fe-guide-h')?.classList.toggle('active', snapY);
-
-          focusTransform.offsetX = Number(nx.toFixed(1));
-          focusTransform.offsetY = Number(ny.toFixed(1));
-          syncFocusPreview(true);
-        } else if (pointers.size === 2) {
-          const [p1, p2] = Array.from(pointers.values());
-          const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
-          const rawZoom = Math.max(1, Math.min(2.5, pinchZoom * (dist / pinchDist)));
-          const res = snapValue(rawZoom, [1, 1.25, 1.5, 2, 2.5], 0.05);
-          if (res.snapped && focusTransform.zoom !== res.value) StudioSound.snap();
-          focusTransform.zoom = Number(res.value.toFixed(2));
-          syncFocusPreview(true);
+        const snapX = slackX > 0.002 && Math.abs(newLeft - slackX / 2) < 0.025;
+        const snapY = slackY > 0.002 && Math.abs(newTop - slackY / 2) < 0.025;
+        if (snapX) {
+          if (Math.abs(focusTransform.cropLeft - slackX / 2) > 0.002) StudioSound.snap();
+          newLeft = slackX / 2;
         }
+        if (snapY) {
+          if (Math.abs(focusTransform.cropTop - slackY / 2) > 0.002) StudioSound.snap();
+          newTop = slackY / 2;
+        }
+        document.getElementById('fe-guide-v')?.classList.toggle('active', snapX);
+        document.getElementById('fe-guide-h')?.classList.toggle('active', snapY);
+
+        focusTransform.cropLeft = Number(newLeft.toFixed(4));
+        focusTransform.cropRight = Number(Math.max(0, slackX - newLeft).toFixed(4));
+        focusTransform.cropTop = Number(newTop.toFixed(4));
+        focusTransform.cropBottom = Number(Math.max(0, slackY - newTop).toFixed(4));
+        syncFocusPreview();
       });
 
-      const endPan = (e) => {
-        pointers.delete(e.pointerId);
-        if (pointers.size === 0) {
-          stage.style.cursor = 'grab';
-          document.getElementById('fe-guide-v')?.classList.remove('active');
-          document.getElementById('fe-guide-h')?.classList.remove('active');
-        }
+      const endPan = () => {
+        if (!panning) return;
+        panning = false;
+        stage.style.cursor = 'grab';
+        document.getElementById('fe-guide-v')?.classList.remove('active');
+        document.getElementById('fe-guide-h')?.classList.remove('active');
       };
       stage.addEventListener('pointerup', endPan);
       stage.addEventListener('pointercancel', endPan);
 
-      stage.addEventListener('wheel', (e) => {
-        if (!focusTransform) return;
-        e.preventDefault();
-        const next = Math.max(1, Math.min(2.5, focusTransform.zoom + (e.deltaY < 0 ? 0.08 : -0.08)));
-        const res = snapValue(next, [1, 1.25, 1.5, 2, 2.5], 0.05);
-        if (res.snapped && focusTransform.zoom !== res.value) StudioSound.snap();
-        focusTransform.zoom = Number(res.value.toFixed(2));
-        syncFocusPreview(true);
-      }, { passive: false });
-
       window.addEventListener('resize', () => {
         if (focusWorkId && document.getElementById('focus-editor-modal').classList.contains('open')) {
-          syncFocusPreview(false);
+          syncFocusPreview();
         }
       });
     })();
