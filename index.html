@@ -102,6 +102,10 @@
       text-underline-offset: 6px;
       text-decoration-thickness: 1px;
     }
+    .quiet-link:disabled {
+      opacity: 0.3;
+      pointer-events: none;
+    }
 
     .hairline-btn {
       background: transparent;
@@ -632,6 +636,34 @@
     </button>
 
     <span id="studio-save-status" class="hidden font-mono-quiet text-[10px] tracking-[0.08em] text-muted"></span>
+
+    <button
+      id="studio-undo-btn"
+      onclick="studioUndo()"
+      class="quiet-link hidden text-muted hover:text-ink"
+      title="Undo (Ctrl/Cmd+Z or 2-finger tap)"
+      aria-label="Undo"
+      disabled
+    >
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 14 4 9l5-5"></path>
+        <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path>
+      </svg>
+    </button>
+
+    <button
+      id="studio-redo-btn"
+      onclick="studioRedo()"
+      class="quiet-link hidden text-muted hover:text-ink"
+      title="Redo (Ctrl/Cmd+Shift+Z or 3-finger tap)"
+      aria-label="Redo"
+      disabled
+    >
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m15 14 5-5-5-5"></path>
+        <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"></path>
+      </svg>
+    </button>
 
     <button
       id="studio-sound-toggle"
@@ -1285,6 +1317,18 @@
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-3">
         <span class="text-xs uppercase tracking-[0.18em]">edit artwork</span>
         <div class="flex flex-wrap items-center gap-4 text-xs">
+          <button type="button" id="fe-undo-btn" onclick="focusUndo()" class="quiet-link" title="Undo (Ctrl/Cmd+Z or 2-finger tap)" aria-label="Undo" disabled>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 14 4 9l5-5"></path>
+              <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path>
+            </svg>
+          </button>
+          <button type="button" id="fe-redo-btn" onclick="focusRedo()" class="quiet-link" title="Redo (Ctrl/Cmd+Shift+Z or 3-finger tap)" aria-label="Redo" disabled>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m15 14 5-5-5-5"></path>
+              <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"></path>
+            </svg>
+          </button>
           <button onclick="enterThumbnailModeFromEditor()" class="quiet-link text-[11px] tracking-[0.06em]" title="Adjust framing directly on the gallery page">
             <span class="w-2 h-2 rounded-full bg-[#E2BE4A] inline-block"></span>
             <span>modify thumbnail</span>
@@ -1303,10 +1347,10 @@
       <!-- Centered Interactive Preview Stage -->
       <div class="space-y-2">
         <div class="flex items-center justify-between gap-2 text-[11px] font-mono-quiet text-muted">
-          <span>drag any border or corner to crop · top handle to rotate · drag inside to move crop</span>
+          <span>drag borders to crop · 2-finger pinch &amp; rotate · 2-finger tap undo · 3-finger tap redo</span>
           <span id="fe-transform-readout" class="shrink-0">0° · original</span>
         </div>
-        <div id="fe-stage-wrap" class="w-full bg-frame border border-hairline flex items-center justify-center pt-12 pb-8 px-8 sm:px-12 min-h-[260px]">
+        <div id="fe-stage-wrap" class="w-full bg-frame border border-hairline flex items-center justify-center pt-12 pb-8 px-8 sm:px-12 min-h-[260px]" style="touch-action: none;">
           <div id="fe-canvas" class="fe-canvas">
             <div class="fe-ghost-layer">
               <img id="fe-ghost-img" class="art-rot-img" src="" alt="" />
@@ -1421,6 +1465,18 @@
         <span class="hidden sm:inline font-mono-quiet text-[10px] text-muted">· drag image to pan · pinch/scroll to zoom</span>
       </div>
       <div class="flex items-center gap-3 shrink-0">
+        <button type="button" id="tb-undo-btn" onclick="studioUndo()" class="quiet-link min-h-0 py-0" title="Undo (Ctrl/Cmd+Z or 2-finger tap)" aria-label="Undo" disabled>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 14 4 9l5-5"></path>
+            <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path>
+          </svg>
+        </button>
+        <button type="button" id="tb-redo-btn" onclick="studioRedo()" class="quiet-link min-h-0 py-0" title="Redo (Ctrl/Cmd+Shift+Z or 3-finger tap)" aria-label="Redo" disabled>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m15 14 5-5-5-5"></path>
+            <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"></path>
+          </svg>
+        </button>
         <button type="button" onclick="reopenEditorFromThumbnail()" class="quiet-link text-[11px] min-h-0 py-0">editor</button>
         <button type="button" onclick="exitThumbnailMode()" class="hairline-btn min-h-[30px] py-1 px-3">done</button>
       </div>
@@ -2186,18 +2242,172 @@
         if (!this.canPlay()) return;
         this.tone(440, 440, 0.07, 0.024, 'sine');
         setTimeout(() => this.tone(554.37, 554.37, 0.09, 0.022, 'sine'), 55);
+      },
+      undo() {
+        if (!this.canPlay()) return;
+        this.tone(520, 390, 0.035, 0.024, 'sine');
+      },
+      redo() {
+        if (!this.canPlay()) return;
+        this.tone(390, 520, 0.035, 0.024, 'sine');
       }
+    };
+
+    const MAX_HISTORY = 35;
+    const MAX_FOCUS_HISTORY = 40;
+    let studioUndoStack = [];
+    let studioRedoStack = [];
+    let focusUndoStack = [];
+    let focusRedoStack = [];
+    let gestureDidTransform = false;
+
+    function cloneStudioSnapshot() {
+      const { resumeDataUrl, ...restProfile } = state.profile || {};
+      const snap = JSON.parse(JSON.stringify({
+        ...state,
+        profile: restProfile
+      }));
+      if (resumeDataUrl !== undefined) snap.profile.resumeDataUrl = resumeDataUrl;
+      return snap;
+    }
+
+    function cloneFocusSnapshot() {
+      return JSON.parse(JSON.stringify({
+        transform: focusTransform,
+        assets: focusAssets
+      }));
+    }
+
+    function syncUndoRedoButtons() {
+      const canStudioUndo = studioUndoStack.length > 0;
+      const canStudioRedo = studioRedoStack.length > 0;
+      const canFocusUndo = focusUndoStack.length > 0;
+      const canFocusRedo = focusRedoStack.length > 0;
+
+      const su = document.getElementById('studio-undo-btn');
+      const sr = document.getElementById('studio-redo-btn');
+      const tu = document.getElementById('tb-undo-btn');
+      const tr = document.getElementById('tb-redo-btn');
+      const fu = document.getElementById('fe-undo-btn');
+      const fr = document.getElementById('fe-redo-btn');
+
+      if (su) su.disabled = !canStudioUndo;
+      if (sr) sr.disabled = !canStudioRedo;
+      if (tu) tu.disabled = !canStudioUndo;
+      if (tr) tr.disabled = !canStudioRedo;
+      if (fu) fu.disabled = !canFocusUndo;
+      if (fr) fr.disabled = !canFocusRedo;
+    }
+
+    function pushStudioHistory(snapshotOverride = null) {
+      studioUndoStack.push(snapshotOverride || cloneStudioSnapshot());
+      if (studioUndoStack.length > MAX_HISTORY) studioUndoStack.shift();
+      studioRedoStack.length = 0;
+      syncUndoRedoButtons();
+    }
+
+    function pushFocusHistory(snapshotOverride = null) {
+      if (!focusTransform) return;
+      focusUndoStack.push(snapshotOverride || cloneFocusSnapshot());
+      if (focusUndoStack.length > MAX_FOCUS_HISTORY) focusUndoStack.shift();
+      focusRedoStack.length = 0;
+      syncUndoRedoButtons();
+    }
+
+    async function applyRestoredState(snapshot) {
+      state = snapshot;
+      if (activeThumbnailWorkId && !state.works.some(w => w.id === activeThumbnailWorkId)) {
+        activeThumbnailWorkId = null;
+        document.getElementById('thumb-edit-bar')?.classList.add('hidden');
+      }
+      applyAppearance();
+      renderProfile();
+      renderTabs();
+      const curTab = state.tabs.find(t => t.id === activeTabId);
+      if (!curTab || curTab.visible === false) {
+        activeTabId = (state.tabs.find(t => t.visible !== false) || state.tabs[0])?.id || 'all';
+      }
+      if (activeThumbnailWorkId) {
+        await renderGallery();
+        syncThumbBarUI();
+      } else {
+        selectTab(activeTabId);
+      }
+      if (isStudioOpen) {
+        syncStudioFields();
+        renderStudioWorks();
+        renderStudioTabs();
+      }
+      syncUndoRedoButtons();
+      await saveAll();
+    }
+
+    window.studioUndo = async function() {
+      if (!isStudioUnlocked) return;
+      if (document.getElementById('focus-editor-modal')?.classList.contains('open')) {
+        return focusUndo();
+      }
+      if (studioUndoStack.length === 0) return;
+      const prev = studioUndoStack.pop();
+      studioRedoStack.push(cloneStudioSnapshot());
+      StudioSound.undo();
+      await applyRestoredState(prev);
+      notify('Undone');
+    };
+
+    window.studioRedo = async function() {
+      if (!isStudioUnlocked) return;
+      if (document.getElementById('focus-editor-modal')?.classList.contains('open')) {
+        return focusRedo();
+      }
+      if (studioRedoStack.length === 0) return;
+      const next = studioRedoStack.pop();
+      studioUndoStack.push(cloneStudioSnapshot());
+      StudioSound.redo();
+      await applyRestoredState(next);
+      notify('Redone');
+    };
+
+    window.focusUndo = function() {
+      if (!focusWorkId || focusUndoStack.length === 0) return;
+      const prev = focusUndoStack.pop();
+      focusRedoStack.push(cloneFocusSnapshot());
+      focusTransform = prev.transform;
+      focusAssets = prev.assets;
+      StudioSound.undo();
+      renderFocusAssets();
+      syncFocusPreview();
+      syncUndoRedoButtons();
+      notify('Undone');
+    };
+
+    window.focusRedo = function() {
+      if (!focusWorkId || focusRedoStack.length === 0) return;
+      const next = focusRedoStack.pop();
+      focusUndoStack.push(cloneFocusSnapshot());
+      focusTransform = next.transform;
+      focusAssets = next.assets;
+      StudioSound.redo();
+      renderFocusAssets();
+      syncFocusPreview();
+      syncUndoRedoButtons();
+      notify('Redone');
     };
 
     function syncStudioModeUI() {
       const activeEdit = Boolean(isStudioUnlocked && isEditMode);
       document.body.classList.toggle('studio-edit-mode', activeEdit);
       const saveStatus = document.getElementById('studio-save-status');
+      const undoBtn = document.getElementById('studio-undo-btn');
+      const redoBtn = document.getElementById('studio-redo-btn');
       const editBtn = document.getElementById('studio-edit-toggle');
       const soundBtn = document.getElementById('studio-sound-toggle');
       if (saveStatus) {
         saveStatus.classList.toggle('hidden', !isStudioUnlocked);
       }
+      if (undoBtn) undoBtn.classList.toggle('hidden', !isStudioUnlocked);
+      if (redoBtn) redoBtn.classList.toggle('hidden', !isStudioUnlocked);
+      syncUndoRedoButtons();
       if (editBtn) {
         editBtn.classList.toggle('hidden', !isStudioUnlocked);
         editBtn.textContent = isEditMode ? 'edit: on' : 'edit: off';
@@ -2517,6 +2727,7 @@
     window.applyPalette = function(key) {
       const p = PALETTES[key];
       if (!p) return;
+      pushStudioHistory();
       state.appearance.palette = key;
       Object.assign(state.appearance, p);
       applyAppearance();
@@ -2524,6 +2735,7 @@
     };
 
     window.updateAppearance = function(key, val) {
+      pushStudioHistory();
       state.appearance[key] = val;
       applyAppearance();
       if (['columns', 'gap', 'uniformAspect', 'showCaptions', 'layout'].includes(key)) {
@@ -2535,6 +2747,7 @@
     window.updateGapByIndex = (i) => updateAppearance('gap', GAP_STOPS[i] ?? 22);
     window.updateRadiusByIndex = (i) => updateAppearance('radius', RAD_STOPS[i] ?? 0);
     window.updateWatermark = function(key, val) {
+      pushStudioHistory();
       state.watermark[key] = val;
       applyAppearance();
       saveAll();
@@ -2992,6 +3205,8 @@
       const container = document.getElementById('gallery-container');
       if (!container || !articleEl) return;
 
+      const preDragSnap = cloneStudioSnapshot();
+      let didSwap = false;
       const rect = articleEl.getBoundingClientRect();
       const offsetX = startEv.clientX - rect.left;
       const offsetY = startEv.clientY - rect.top;
@@ -3047,6 +3262,7 @@
           const [moved] = state.works.splice(fromGlobal, 1);
           const insertAt = state.works.findIndex(w => w.id === targetWorkId);
           state.works.splice(dragIdx < targetIdx ? insertAt + 1 : insertAt, 0, moved);
+          didSwap = true;
         }
 
         const updatedItems = Array.from(container.querySelectorAll('.art-item'));
@@ -3107,6 +3323,7 @@
           el.style.transform = '';
           resizeMasonryCard(el);
         });
+        if (didSwap) pushStudioHistory(preDragSnap);
         saveAll();
         if (isStudioOpen) renderStudioWorks();
       };
@@ -4106,6 +4323,7 @@
           const fromIdx = state.works.findIndex(w => w.id === draggedWorkId);
           const toIdx = state.works.findIndex(w => w.id === targetId);
           if (fromIdx > -1 && toIdx > -1) {
+            pushStudioHistory();
             const [moved] = state.works.splice(fromIdx, 1);
             state.works.splice(toIdx, 0, moved);
             StudioSound.drop();
@@ -4120,6 +4338,7 @@
     window.moveWork = function(i, dir) {
       const j = i + dir;
       if (j < 0 || j >= state.works.length) return;
+      pushStudioHistory();
       const [m] = state.works.splice(i, 1);
       state.works.splice(j, 0, m);
       StudioSound.shuffle();
@@ -4131,6 +4350,7 @@
     window.togglePublish = function(id) {
       const w = state.works.find(x => x.id === id);
       if (!w) return;
+      pushStudioHistory();
       w.published = !w.published;
       renderStudioWorks();
       renderGallery();
@@ -4138,6 +4358,7 @@
     };
 
     window.deleteWork = function(id) {
+      pushStudioHistory();
       state.works = state.works.filter(w => w.id !== id);
       renderStudioWorks();
       renderGallery();
@@ -4182,6 +4403,7 @@
       strip.classList.remove('hidden');
 
       try {
+        const preUploadSnap = cloneStudioSnapshot();
         const currentTab = state.tabs.find(t => t.id === activeTabId);
         const defaultTabs = (currentTab && currentTab.type === 'gallery' && currentTab.id !== 'all')
           ? [currentTab.id]
@@ -4208,6 +4430,7 @@
           });
         }
 
+        pushStudioHistory(preUploadSnap);
         strip.textContent = `added ${files.length} work(s) to gallery`;
         setTimeout(() => strip.classList.add('hidden'), 3000);
         renderStudioWorks();
@@ -4243,6 +4466,7 @@
         notify('Please paste a valid YouTube link');
         return;
       }
+      pushStudioHistory();
       state.works.unshift({
         id: 'w-' + Date.now(),
         title: 'Video & Process Study',
@@ -4338,6 +4562,7 @@
     };
 
     window.saveWorkEditor = function() {
+      pushStudioHistory();
       const title = document.getElementById('we-title').value.trim() || 'Untitled Study';
       const year = document.getElementById('we-year').value.trim();
       const description = document.getElementById('we-desc').value.trim();
@@ -4486,6 +4711,8 @@
 
       focusWorkId = workId;
       focusDeleteArmed = false;
+      focusUndoStack = [];
+      focusRedoStack = [];
       const delBtn = document.getElementById('fe-delete-btn');
       if (delBtn) delBtn.textContent = 'delete work';
 
@@ -4526,6 +4753,7 @@
       document.getElementById('focus-editor-modal').classList.add('open');
       document.body.style.overflow = 'hidden';
       syncFocusPreview();
+      syncUndoRedoButtons();
       StudioSound.lift();
     };
 
@@ -4533,14 +4761,18 @@
       focusWorkId = null;
       focusAssets = [];
       focusTransform = null;
+      focusUndoStack = [];
+      focusRedoStack = [];
       focusDeleteArmed = false;
       document.getElementById('fe-frame-box')?.classList.remove('is-snapped');
       document.getElementById('focus-editor-modal').classList.remove('open');
       document.body.style.overflow = '';
+      syncUndoRedoButtons();
     };
 
     window.resetFocusTransform = function() {
       if (!focusTransform) return;
+      pushFocusHistory();
       focusTransform = {
         rotate: 0, zoom: 1, offsetX: 0, offsetY: 0, aspect: 'auto', padding: 0,
         cropTop: 0, cropRight: 0, cropBottom: 0, cropLeft: 0, natRatio: focusNatRatio
@@ -4551,6 +4783,7 @@
 
     window.nudgeFocusRotate = function(delta) {
       if (!focusTransform) return;
+      pushFocusHistory();
       let next = focusTransform.rotate + delta;
       if (next > 180) next -= 360;
       if (next < -180) next += 360;
@@ -4561,6 +4794,7 @@
 
     window.setFocusRotateZero = function() {
       if (!focusTransform) return;
+      pushFocusHistory();
       focusTransform.rotate = 0;
       StudioSound.snap();
       syncFocusPreview();
@@ -4568,6 +4802,7 @@
 
     window.setFocusCanvasAspect = function(aspect) {
       if (!focusTransform) return;
+      pushFocusHistory();
       if (!aspect || aspect === 'auto') {
         focusTransform.cropTop = 0;
         focusTransform.cropRight = 0;
@@ -4619,6 +4854,7 @@
     };
 
     window.removeFocusAsset = function(index) {
+      pushFocusHistory();
       focusAssets.splice(index, 1);
       StudioSound.click();
       renderFocusAssets();
@@ -4629,9 +4865,11 @@
       if (files.length === 0) return;
       try {
         notify('Attaching file(s)...');
+        const preSnap = cloneFocusSnapshot();
         for (const f of files) {
           focusAssets.push(await fileToAsset(f));
         }
+        pushFocusHistory(preSnap);
         renderFocusAssets();
         StudioSound.save();
         notify(`Attached ${files.length} file(s)`);
@@ -4684,8 +4922,11 @@
     }
 
     window.saveFocusEditor = async function() {
+      if (!focusWorkId) return;
+      const preSnap = cloneStudioSnapshot();
       const updated = commitFocusEditorToWork();
       if (!updated) return;
+      pushStudioHistory(preSnap);
       closeImageFocusEditor();
       StudioSound.save();
       await renderGallery();
@@ -4695,15 +4936,18 @@
     };
 
     window.enterThumbnailModeFromEditor = async function() {
+      const preSnap = cloneStudioSnapshot();
       const updated = commitFocusEditorToWork();
+      if (updated) pushStudioHistory(preSnap);
       const id = updated ? updated.id : focusWorkId;
       closeImageFocusEditor();
       await saveAll();
       if (id) enterThumbnailMode(id);
     };
 
-    // Focus Editor: Stationary Canvas + Independent Border/Corner Crop + Rotation
+    // Focus Editor: Stationary Canvas + Border/Corner Crop + 2-Finger Pinch & Twist Rotate
     (function initFocusDirectHandles() {
+      const wrap = document.getElementById('fe-stage-wrap');
       const canvasEl = document.getElementById('fe-canvas');
       const box = document.getElementById('fe-frame-box');
       const stage = document.getElementById('fe-stage');
@@ -4712,6 +4956,7 @@
 
       const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
       const minVis = 0.15;
+      let activeTwoFinger = false;
 
       function applyEdgeCropDelta(edge, dxFrac, dyFrac, snapBase) {
         let top = snapBase.top;
@@ -4741,14 +4986,16 @@
         const edge = handle.dataset.edge;
         let active = false, startX = 0, startY = 0, cw = 300, ch = 300;
         let snapBase = { top: 0, right: 0, bottom: 0, left: 0 };
+        let preSnap = null;
         let wasSnapped = false;
 
         handle.addEventListener('pointerdown', (e) => {
-          if (!focusTransform) return;
+          if (!focusTransform || activeTwoFinger) return;
           e.preventDefault();
           e.stopPropagation();
           active = true;
           wasSnapped = false;
+          preSnap = cloneFocusSnapshot();
           startX = e.clientX;
           startY = e.clientY;
           const cr = canvasEl.getBoundingClientRect();
@@ -4765,7 +5012,7 @@
         });
 
         handle.addEventListener('pointermove', (e) => {
-          if (!active || !focusTransform) return;
+          if (!active || !focusTransform || activeTwoFinger) return;
           const res = applyEdgeCropDelta(edge, (e.clientX - startX) / cw, (e.clientY - startY) / ch, snapBase);
           let { top, right, bottom, left, snapped } = res;
 
@@ -4813,6 +5060,10 @@
           if (!active) return;
           active = false;
           box.classList.remove('is-snapped');
+          if (preSnap && JSON.stringify(preSnap) !== JSON.stringify(cloneFocusSnapshot())) {
+            pushFocusHistory(preSnap);
+          }
+          preSnap = null;
           StudioSound.drop();
         };
         handle.addEventListener('pointerup', endEdge);
@@ -4824,14 +5075,16 @@
         const corner = handle.dataset.corner;
         let active = false, startX = 0, startY = 0, cw = 300, ch = 300;
         let snapBase = { top: 0, right: 0, bottom: 0, left: 0 };
+        let preSnap = null;
         let wasSnapped = false;
 
         handle.addEventListener('pointerdown', (e) => {
-          if (!focusTransform) return;
+          if (!focusTransform || activeTwoFinger) return;
           e.preventDefault();
           e.stopPropagation();
           active = true;
           wasSnapped = false;
+          preSnap = cloneFocusSnapshot();
           startX = e.clientX;
           startY = e.clientY;
           const cr = canvasEl.getBoundingClientRect();
@@ -4848,7 +5101,7 @@
         });
 
         handle.addEventListener('pointermove', (e) => {
-          if (!active || !focusTransform) return;
+          if (!active || !focusTransform || activeTwoFinger) return;
           const dxFrac = (e.clientX - startX) / cw;
           const dyFrac = (e.clientY - startY) / ch;
           const horizEdge = corner.includes('e') ? 'e' : 'w';
@@ -4873,6 +5126,10 @@
           if (!active) return;
           active = false;
           box.classList.remove('is-snapped');
+          if (preSnap && JSON.stringify(preSnap) !== JSON.stringify(cloneFocusSnapshot())) {
+            pushFocusHistory(preSnap);
+          }
+          preSnap = null;
           StudioSound.drop();
         };
         handle.addEventListener('pointerup', endCorner);
@@ -4881,13 +5138,14 @@
 
       // 3. Top Rotation Handle (rotates full stationary image without clipping)
       if (rotHandle) {
-        let active = false, cx = 0, cy = 0;
+        let active = false, cx = 0, cy = 0, preSnap = null;
 
         rotHandle.addEventListener('pointerdown', (e) => {
-          if (!focusTransform) return;
+          if (!focusTransform || activeTwoFinger) return;
           e.preventDefault();
           e.stopPropagation();
           active = true;
+          preSnap = cloneFocusSnapshot();
           const r = canvasEl.getBoundingClientRect();
           cx = r.left + r.width / 2;
           cy = r.top + r.height / 2;
@@ -4896,7 +5154,7 @@
         });
 
         rotHandle.addEventListener('pointermove', (e) => {
-          if (!active || !focusTransform) return;
+          if (!active || !focusTransform || activeTwoFinger) return;
           let deg = Math.round(Math.atan2(e.clientY - cy, e.clientX - cx) * (180 / Math.PI) + 90);
           while (deg > 180) deg -= 360;
           while (deg < -180) deg += 360;
@@ -4911,20 +5169,26 @@
           if (!active) return;
           active = false;
           box.classList.remove('is-snapped');
+          if (preSnap && JSON.stringify(preSnap) !== JSON.stringify(cloneFocusSnapshot())) {
+            pushFocusHistory(preSnap);
+          }
+          preSnap = null;
           StudioSound.drop();
         };
         rotHandle.addEventListener('pointerup', endRot);
         rotHandle.addEventListener('pointercancel', endRot);
       }
 
-      // 4. Drag inside stage to slide crop window (only moves within cropped slack; never slides image off-canvas)
+      // 4. Drag inside stage to slide crop window + 2-finger simultaneous pinch-crop & twist-rotate
       let panning = false, sx = 0, sy = 0, cw = 300, ch = 300;
       let startBase = { top: 0, right: 0, bottom: 0, left: 0 };
+      let panPreSnap = null;
 
       stage.addEventListener('pointerdown', (e) => {
-        if (!focusTransform) return;
+        if (!focusTransform || activeTwoFinger) return;
         e.preventDefault();
         panning = true;
+        panPreSnap = cloneFocusSnapshot();
         sx = e.clientX;
         sy = e.clientY;
         const cr = canvasEl.getBoundingClientRect();
@@ -4941,7 +5205,7 @@
       });
 
       stage.addEventListener('pointermove', (e) => {
-        if (!panning || !focusTransform) return;
+        if (!panning || !focusTransform || activeTwoFinger) return;
         const visW = Math.max(0.1, 1 - startBase.left - startBase.right);
         const visH = Math.max(0.1, 1 - startBase.top - startBase.bottom);
         const slackX = 1 - visW;
@@ -4977,9 +5241,120 @@
         stage.style.cursor = 'grab';
         document.getElementById('fe-guide-v')?.classList.remove('active');
         document.getElementById('fe-guide-h')?.classList.remove('active');
+        if (!activeTwoFinger && panPreSnap && JSON.stringify(panPreSnap) !== JSON.stringify(cloneFocusSnapshot())) {
+          pushFocusHistory(panPreSnap);
+        }
+        panPreSnap = null;
       };
       stage.addEventListener('pointerup', endPan);
       stage.addEventListener('pointercancel', endPan);
+
+      // 5. Two-Finger Pinch Crop + Twist Rotation on #fe-stage-wrap (iPad & Touchscreens)
+      if (wrap) {
+        const wrapPointers = new Map();
+        let startDist = 1, startAngle = 0, startRot = 0;
+        let startTop = 0, startRight = 0, startBottom = 0, startLeft = 0;
+        let twoFingerPreSnap = null;
+
+        wrap.addEventListener('pointerdown', (e) => {
+          if (!focusTransform) return;
+          wrapPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (wrapPointers.size === 2) {
+            activeTwoFinger = true;
+            panning = false;
+            twoFingerPreSnap = panPreSnap || cloneFocusSnapshot();
+            panPreSnap = null;
+            const [p1, p2] = Array.from(wrapPointers.values());
+            startDist = Math.max(20, Math.hypot(p2.x - p1.x, p2.y - p1.y));
+            startAngle = Math.atan2(p2.y - p1.y, p2.x - p1.x) * (180 / Math.PI);
+            startRot = focusTransform.rotate;
+            startTop = focusTransform.cropTop;
+            startRight = focusTransform.cropRight;
+            startBottom = focusTransform.cropBottom;
+            startLeft = focusTransform.cropLeft;
+            StudioSound.lift();
+          }
+        });
+
+        wrap.addEventListener('pointermove', (e) => {
+          if (!wrapPointers.has(e.pointerId) || !focusTransform) return;
+          wrapPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (!activeTwoFinger || wrapPointers.size < 2) return;
+
+          const [p1, p2] = Array.from(wrapPointers.values()).slice(0, 2);
+          const curDist = Math.max(20, Math.hypot(p2.x - p1.x, p2.y - p1.y));
+          const curAngle = Math.atan2(p2.y - p1.y, p2.x - p1.x) * (180 / Math.PI);
+
+          let dAng = curAngle - startAngle;
+          while (dAng > 180) dAng -= 360;
+          while (dAng < -180) dAng += 360;
+
+          if (Math.abs(curDist - startDist) > 12 || Math.abs(dAng) > 4) {
+            gestureDidTransform = true;
+          }
+
+          // Twist Rotate (with 45° magnetic snap)
+          let rotSnapped = false;
+          if (Math.abs(dAng) > 4) {
+            let rawDeg = Math.round(startRot + dAng);
+            while (rawDeg > 180) rawDeg -= 360;
+            while (rawDeg < -180) rawDeg += 360;
+            const rotRes = snapValue(rawDeg, [-180, -135, -90, -45, 0, 45, 90, 135, 180], 5);
+            if (rotRes.snapped && focusTransform.rotate !== rotRes.value) StudioSound.snap();
+            focusTransform.rotate = rotRes.value;
+            rotSnapped = rotRes.snapped;
+          }
+
+          // Pinch Crop (spread apart = zoom/crop tighter; pinch together = expand back toward full image)
+          const scale = curDist / startDist;
+          const sVisW = Math.max(minVis, 1 - startLeft - startRight);
+          const sVisH = Math.max(minVis, 1 - startTop - startBottom);
+          const cxFrac = startLeft + sVisW / 2;
+          const cyFrac = startTop + sVisH / 2;
+          const nVisW = clamp(sVisW / scale, minVis, 1);
+          const nVisH = clamp(sVisH / scale, minVis, 1);
+
+          let cropSnapped = false;
+          if (nVisW > 0.97 && nVisH > 0.97) {
+            if (focusTransform.cropLeft || focusTransform.cropRight || focusTransform.cropTop || focusTransform.cropBottom) {
+              StudioSound.snap();
+            }
+            focusTransform.cropLeft = 0;
+            focusTransform.cropRight = 0;
+            focusTransform.cropTop = 0;
+            focusTransform.cropBottom = 0;
+            cropSnapped = true;
+          } else {
+            const nLeft = clamp(cxFrac - nVisW / 2, 0, 1 - nVisW);
+            const nTop = clamp(cyFrac - nVisH / 2, 0, 1 - nVisH);
+            focusTransform.cropLeft = Number(nLeft.toFixed(4));
+            focusTransform.cropRight = Number(Math.max(0, 1 - nVisW - nLeft).toFixed(4));
+            focusTransform.cropTop = Number(nTop.toFixed(4));
+            focusTransform.cropBottom = Number(Math.max(0, 1 - nVisH - nTop).toFixed(4));
+          }
+
+          box.classList.toggle('is-snapped', rotSnapped || cropSnapped);
+          syncFocusPreview();
+        });
+
+        const endWrapPtr = (e) => {
+          wrapPointers.delete(e.pointerId);
+          if (activeTwoFinger && wrapPointers.size < 2) {
+            activeTwoFinger = false;
+            box.classList.remove('is-snapped');
+            if (twoFingerPreSnap && JSON.stringify(twoFingerPreSnap) !== JSON.stringify(cloneFocusSnapshot())) {
+              pushFocusHistory(twoFingerPreSnap);
+              StudioSound.drop();
+            }
+            twoFingerPreSnap = null;
+          }
+        };
+        wrap.addEventListener('pointerup', endWrapPtr);
+        wrap.addEventListener('pointercancel', endWrapPtr);
+
+        wrap.addEventListener('gesturestart', (e) => e.preventDefault());
+        wrap.addEventListener('gesturechange', (e) => e.preventDefault());
+      }
 
       window.addEventListener('resize', () => {
         if (focusWorkId && document.getElementById('focus-editor-modal').classList.contains('open')) {
@@ -5073,10 +5448,17 @@
     function bindInlineThumbnailGestures(frame, workId) {
       const pointers = new Map();
       let panStartX = 0, panStartY = 0, origOX = 0, origOY = 0;
-      let pinchStartDist = 0, pinchStartZoom = 1;
+      let pinchStartDist = 0, pinchStartZoom = 1, pinchStartAngle = 0, pinchStartRotate = 0;
+      let thumbPreSnap = null, didRotateInGesture = false;
+      let wheelPreSnap = null, wheelTimer = null;
 
       const updateCardDom = (w) => {
-        applyThumbPanZoom(frame, getWorkTransform(w));
+        const t = getWorkTransform(w);
+        if (!frame.querySelector('.art-thumb-stage') && didRotateInGesture) {
+          applyWorkTransformToImg(frame.querySelector('img'), frame, t);
+        } else {
+          applyThumbPanZoom(frame, t);
+        }
         syncThumbBarUI();
       };
 
@@ -5088,14 +5470,19 @@
         pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         const t = getWorkTransform(w);
         if (pointers.size === 1) {
+          thumbPreSnap = cloneStudioSnapshot();
+          didRotateInGesture = false;
           panStartX = e.clientX;
           panStartY = e.clientY;
           origOX = t.offsetX;
           origOY = t.offsetY;
         } else if (pointers.size === 2) {
+          if (!thumbPreSnap) thumbPreSnap = cloneStudioSnapshot();
           const [p1, p2] = Array.from(pointers.values());
           pinchStartDist = Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1;
           pinchStartZoom = t.zoom;
+          pinchStartAngle = Math.atan2(p2.y - p1.y, p2.x - p1.x) * (180 / Math.PI);
+          pinchStartRotate = t.rotate;
         }
       });
 
@@ -5131,42 +5518,82 @@
         } else if (pointers.size === 2) {
           const [p1, p2] = Array.from(pointers.values());
           const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1;
+          const curAngle = Math.atan2(p2.y - p1.y, p2.x - p1.x) * (180 / Math.PI);
+          let dAng = curAngle - pinchStartAngle;
+          while (dAng > 180) dAng -= 360;
+          while (dAng < -180) dAng += 360;
+
+          if (Math.abs(dist - pinchStartDist) > 12 || Math.abs(dAng) > 4) {
+            gestureDidTransform = true;
+          }
+
           const rawZoom = Math.max(1, Math.min(2.5, pinchStartZoom * (dist / pinchStartDist)));
           const res = snapValue(rawZoom, [1, 1.25, 1.5, 2, 2.5], 0.05);
           if (res.snapped && w.transform.zoom !== res.value) StudioSound.snap();
           w.transform.zoom = Number(res.value.toFixed(2));
+
+          if (Math.abs(dAng) > 5) {
+            let rawDeg = Math.round(pinchStartRotate + dAng);
+            while (rawDeg > 180) rawDeg -= 360;
+            while (rawDeg < -180) rawDeg += 360;
+            const rotRes = snapValue(rawDeg, [-180, -135, -90, -45, 0, 45, 90, 135, 180], 5);
+            if (rotRes.snapped && w.transform.rotate !== rotRes.value) StudioSound.snap();
+            w.transform.rotate = rotRes.value;
+            didRotateInGesture = true;
+          }
+
           updateCardDom(w);
         }
       });
 
-      const endPtr = (e) => {
+      const endPtr = async (e) => {
         pointers.delete(e.pointerId);
         if (pointers.size === 0) {
           frame.querySelector('#thumb-guide-v')?.classList.remove('active');
           frame.querySelector('#thumb-guide-h')?.classList.remove('active');
-          saveAll();
+          if (thumbPreSnap && JSON.stringify(thumbPreSnap.works) !== JSON.stringify(state.works)) {
+            pushStudioHistory(thumbPreSnap);
+            if (didRotateInGesture) {
+              await renderGallery();
+              syncThumbBarUI();
+            }
+            saveAll();
+          }
+          thumbPreSnap = null;
+          didRotateInGesture = false;
         }
       };
       frame.addEventListener('pointerup', endPtr);
       frame.addEventListener('pointercancel', endPtr);
+      frame.addEventListener('gesturestart', (e) => e.preventDefault());
+      frame.addEventListener('gesturechange', (e) => e.preventDefault());
 
       frame.addEventListener('wheel', (e) => {
         e.preventDefault();
         const w = state.works.find(x => x.id === workId);
         if (!w) return;
+        if (!wheelPreSnap) wheelPreSnap = cloneStudioSnapshot();
         if (!w.transform) w.transform = getWorkTransform(w);
         const next = Math.max(1, Math.min(2.5, w.transform.zoom + (e.deltaY < 0 ? 0.08 : -0.08)));
         const res = snapValue(next, [1, 1.25, 1.5, 2, 2.5], 0.05);
         if (res.snapped && w.transform.zoom !== res.value) StudioSound.snap();
         w.transform.zoom = Number(res.value.toFixed(2));
         updateCardDom(w);
-        saveAll();
+        clearTimeout(wheelTimer);
+        wheelTimer = setTimeout(() => {
+          if (wheelPreSnap && JSON.stringify(wheelPreSnap.works) !== JSON.stringify(state.works)) {
+            pushStudioHistory(wheelPreSnap);
+            saveAll();
+          }
+          wheelPreSnap = null;
+        }, 400);
       }, { passive: false });
     }
 
     window.nudgeThumbZoom = function(delta) {
       const w = state.works.find(x => x.id === activeThumbnailWorkId);
       if (!w) return;
+      pushStudioHistory();
       if (!w.transform) w.transform = getWorkTransform(w);
       const raw = Math.max(1, Math.min(2.5, Number((w.transform.zoom + delta).toFixed(2))));
       const res = snapValue(raw, [1, 1.25, 1.5, 2, 2.5], 0.05);
@@ -5181,6 +5608,7 @@
     window.centerThumbOffset = function() {
       const w = state.works.find(x => x.id === activeThumbnailWorkId);
       if (!w) return;
+      pushStudioHistory();
       if (!w.transform) w.transform = getWorkTransform(w);
       w.transform.offsetX = 0;
       w.transform.offsetY = 0;
@@ -5193,6 +5621,7 @@
     window.setThumbSpan = async function(span) {
       const w = state.works.find(x => x.id === activeThumbnailWorkId);
       if (!w) return;
+      pushStudioHistory();
       w.span = span;
       StudioSound.snap();
       await renderGallery();
@@ -5203,6 +5632,7 @@
     window.setThumbFraming = async function(framing) {
       const w = state.works.find(x => x.id === activeThumbnailWorkId);
       if (!w) return;
+      pushStudioHistory();
       w.framing = framing;
       if (w.transform) w.transform.aspect = 'auto';
       StudioSound.snap();
@@ -5217,6 +5647,7 @@
       if (!f || !w) return;
       try {
         notify('Uploading new thumbnail cover...');
+        const preSnap = cloneStudioSnapshot();
         const asset = await fileToAsset(f);
         w.customCover = true;
         w.coverBlobId = asset.blobId ?? null;
@@ -5225,6 +5656,7 @@
         if (w.transform) {
           w.transform.natRatio = 0;
         }
+        pushStudioHistory(preSnap);
         StudioSound.save();
         await renderGallery();
         syncThumbBarUI();
@@ -5241,6 +5673,7 @@
       if (!w) return;
       const imgs = (w.assets || []).filter(a => a.type === 'image');
       if (imgs.length <= 1) return;
+      pushStudioHistory();
       const curIdx = imgs.findIndex(a =>
         (a.url && a.url === w.coverUrl) ||
         (a.blobId && a.blobId === w.coverBlobId) ||
@@ -5300,6 +5733,7 @@
         notify('Enter a page name first');
         return;
       }
+      pushStudioHistory();
       const id = 'tab-' + Date.now();
       state.tabs.push({
         id,
@@ -5523,17 +5957,19 @@
 
     window.renameTab = function(id, name) {
       const t = state.tabs.find(x => x.id === id);
-      if (t && name.trim()) { t.name = name.trim(); renderTabs(); saveAll(); }
+      if (t && name.trim()) { pushStudioHistory(); t.name = name.trim(); renderTabs(); saveAll(); }
     };
     window.changeTabType = function(id, type) {
       const t = state.tabs.find(x => x.id === id);
       if (!t || t.system) return;
+      pushStudioHistory();
       t.type = type;
       renderStudioTabs(); renderTabs(); selectTab(activeTabId); saveAll();
     };
     window.changeTabLayout = function(id, layout) {
       const t = state.tabs.find(x => x.id === id);
       if (!t) return;
+      pushStudioHistory();
       t.defaultLayout = layout;
       if (activeTabId === id) {
         state.appearance.layout = layout;
@@ -5550,12 +5986,14 @@
         notify('At least one tab must stay visible');
         return;
       }
+      pushStudioHistory();
       t.visible = t.visible === false ? true : false;
       renderStudioTabs(); renderTabs(); selectTab(activeTabId); saveAll();
     };
     window.updateTabContent = function(id, text) {
       const t = state.tabs.find(x => x.id === id);
       if (!t) return;
+      pushStudioHistory();
       t.content = text;
       if (activeTabId === id) selectTab(activeTabId);
       saveAll();
@@ -5563,6 +6001,7 @@
     window.moveTab = function(i, dir) {
       const j = i + dir;
       if (j < 0 || j >= state.tabs.length) return;
+      pushStudioHistory();
       const [m] = state.tabs.splice(i, 1);
       state.tabs.splice(j, 0, m);
       renderStudioTabs(); renderTabs(); saveAll();
@@ -5572,6 +6011,7 @@
       const type = document.getElementById('st-new-tab-type').value;
       const defaultLayout = document.getElementById('st-new-tab-layout').value;
       if (!name) return;
+      pushStudioHistory();
       state.tabs.push({ id: 'tab-' + Date.now(), name, type, defaultLayout, visible: true, content: '' });
       document.getElementById('st-new-tab-name').value = '';
       renderStudioTabs(); renderTabs(); saveAll();
@@ -5579,6 +6019,7 @@
     };
     window.deleteTab = function(id) {
       if (state.tabs.length <= 1) return;
+      pushStudioHistory();
       state.tabs = state.tabs.filter(t => t.id !== id);
       if (activeTabId === id) activeTabId = state.tabs[0].id;
       renderStudioTabs(); renderTabs(); selectTab(activeTabId); saveAll();
@@ -5635,7 +6076,85 @@
       selectTab(activeTabId);
     }
 
+    // Procreate-Style 2-Finger Tap Undo & 3-Finger Tap Redo (Studio Mode Only)
+    (function initMultiFingerUndoRedo() {
+      let peakTouches = 0;
+      let startAt = 0;
+      let maxMove = 0;
+      const startPos = new Map();
+
+      document.addEventListener('touchstart', (e) => {
+        if (!isStudioUnlocked || !isEditMode) return;
+        if (document.getElementById('lightbox')?.classList.contains('open')) return;
+        if (!document.getElementById('auth-modal')?.classList.contains('hidden')) return;
+        const ae = document.activeElement;
+        if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return;
+
+        if (e.touches.length === e.changedTouches.length) {
+          peakTouches = e.touches.length;
+          startAt = performance.now();
+          maxMove = 0;
+          gestureDidTransform = false;
+          startPos.clear();
+        } else {
+          peakTouches = Math.max(peakTouches, e.touches.length);
+        }
+        for (const t of e.changedTouches) {
+          startPos.set(t.identifier, { x: t.clientX, y: t.clientY });
+        }
+      }, { passive: true });
+
+      document.addEventListener('touchmove', (e) => {
+        if (peakTouches < 2) return;
+        for (const t of e.changedTouches) {
+          const sp = startPos.get(t.identifier);
+          if (sp) {
+            const d = Math.hypot(t.clientX - sp.x, t.clientY - sp.y);
+            if (d > maxMove) maxMove = d;
+          }
+        }
+      }, { passive: true });
+
+      document.addEventListener('touchend', (e) => {
+        if (e.touches.length > 0 || peakTouches < 2) return;
+        const elapsed = performance.now() - startAt;
+        const peak = peakTouches;
+        peakTouches = 0;
+        startPos.clear();
+
+        if (!isStudioUnlocked || !isEditMode || gestureDidTransform) return;
+        if (elapsed > 320 || maxMove > 20) return;
+
+        if (peak === 2) {
+          studioUndo();
+        } else if (peak === 3) {
+          studioRedo();
+        }
+      }, { passive: true });
+
+      document.addEventListener('touchcancel', () => {
+        peakTouches = 0;
+        startPos.clear();
+      }, { passive: true });
+    })();
+
     window.addEventListener('keydown', (e) => {
+      const ae = document.activeElement;
+      const isTyping = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT' || ae.isContentEditable);
+      if (isStudioUnlocked && !isTyping && !document.getElementById('lightbox').classList.contains('open') && (e.ctrlKey || e.metaKey) && !e.altKey) {
+        const k = e.key.toLowerCase();
+        if (k === 'z' && !e.shiftKey) {
+          e.preventDefault();
+          studioUndo();
+          return;
+        }
+        if ((k === 'z' && e.shiftKey) || k === 'y') {
+          e.preventDefault();
+          studioRedo();
+          return;
+        }
+      }
+
       if (document.getElementById('focus-editor-modal').classList.contains('open')) {
         if (e.key === 'Escape') closeImageFocusEditor();
       } else if (document.getElementById('new-tab-modal').classList.contains('open')) {
