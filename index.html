@@ -2029,12 +2029,33 @@
       return bytes;
     }
 
+    let pdfWorkerBlobUrl = null;
+
+    async function ensurePdfJsWorker() {
+      const cdnWorkerUrl = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      if (pdfWorkerBlobUrl) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerBlobUrl;
+        return true;
+      }
+      try {
+        const res = await fetch(cdnWorkerUrl);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const code = await res.text();
+        pdfWorkerBlobUrl = URL.createObjectURL(new Blob([code], { type: 'application/javascript' }));
+        pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerBlobUrl;
+        return true;
+      } catch (e) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = cdnWorkerUrl;
+        return false;
+      }
+    }
+
     async function renderPdfFileToPageImages(file) {
       if (typeof pdfjsLib === 'undefined') {
         throw new Error('PDF renderer unavailable');
       }
-      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-      const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+      const workerReady = await ensurePdfJsWorker();
+      const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), disableWorker: !workerReady }).promise;
       const pageFiles = [];
       for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
         const page = await pdf.getPage(pageNum);
@@ -2175,8 +2196,8 @@
           openLink.classList.remove('hidden');
           if (typeof pdfjsLib !== 'undefined') {
             try {
-              pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-              const pdf = await pdfjsLib.getDocument({ data: dataUrlToUint8Array(dataUrl) }).promise;
+              const workerReady = await ensurePdfJsWorker();
+              const pdf = await pdfjsLib.getDocument({ data: dataUrlToUint8Array(dataUrl), disableWorker: !workerReady }).promise;
               metaEl.textContent = `${state.profile.resumeFileName || 'resume.pdf'} · ${pdf.numPages} ${pdf.numPages === 1 ? 'page' : 'pages'}`;
               for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
                 const page = await pdf.getPage(pageNum);
@@ -2212,17 +2233,17 @@
             } else if (typeof pdfjsLib !== 'undefined') {
               let httpBlocked = false;
               try {
-                pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+                const workerReady = await ensurePdfJsWorker();
                 let pdf = null;
                 if (blob) {
-                  pdf = await pdfjsLib.getDocument({ data: await blob.arrayBuffer() }).promise;
+                  pdf = await pdfjsLib.getDocument({ data: await blob.arrayBuffer(), disableWorker: !workerReady }).promise;
                 } else {
                   const res = await fetch(url);
                   if (!res.ok) {
                     httpBlocked = true;
                     throw new Error(`HTTP ${res.status}`);
                   }
-                  pdf = await pdfjsLib.getDocument({ data: await res.arrayBuffer() }).promise;
+                  pdf = await pdfjsLib.getDocument({ data: await res.arrayBuffer(), disableWorker: !workerReady }).promise;
                 }
                 metaEl.textContent = `${state.profile.resumeFileName || 'resume.pdf'} · ${pdf.numPages} ${pdf.numPages === 1 ? 'page' : 'pages'}`;
 
@@ -3237,52 +3258,38 @@
         const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
         if (isMediaCloudConfigured) {
           if (isPdf) {
-            notify('Uploading resume to cloud...');
-            const rawUrl = await uploadToCloudinary(f, 'raw');
-            let rawAccessible = false;
-            try {
-              const probe = await fetch(rawUrl, { method: 'GET', cache: 'no-store' });
-              rawAccessible = probe.ok;
-            } catch {}
-
-            if (rawAccessible) {
-              state.profile.resumeUrl = rawUrl;
-              state.profile.resumePageUrls = null;
-              state.profile.resumeDataUrl = null;
-              state.profile.resumeBlobId = null;
-            } else {
-              notify('Converting PDF pages for web display...');
-              const pageFiles = await renderPdfFileToPageImages(f);
-              const pageUrls = [];
-              for (const pageFile of pageFiles) {
-                pageUrls.push(await uploadToCloudinary(pageFile, 'image'));
-              }
-
-              let savedDataUrl = null;
-              if (f.size <= 550 * 1024) {
-                const candidateDataUrl = await fileToDataUrl(f);
-                const approxSize = new Blob([JSON.stringify({
-                  ...state,
-                  profile: {
-                    ...state.profile,
-                    resumeUrl: null,
-                    resumeBlobId: null,
-                    resumePageUrls: pageUrls,
-                    resumeDataUrl: candidateDataUrl,
-                    resumeFileName: f.name,
-                    resumeMime: f.type || 'application/pdf'
-                  }
-                })]).size;
-                if (approxSize < 880000) {
-                  savedDataUrl = candidateDataUrl;
-                }
-              }
-
-              state.profile.resumeUrl = null;
-              state.profile.resumeBlobId = null;
-              state.profile.resumePageUrls = pageUrls;
-              state.profile.resumeDataUrl = savedDataUrl;
+            notify('Converting PDF pages for web display...');
+            const pageFiles = await renderPdfFileToPageImages(f);
+            const pageUrls = [];
+            for (let i = 0; i < pageFiles.length; i++) {
+              notify(`Uploading resume page ${i + 1} / ${pageFiles.length}...`);
+              pageUrls.push(await uploadToCloudinary(pageFiles[i], 'image'));
             }
+
+            let savedDataUrl = null;
+            if (f.size <= 550 * 1024) {
+              const candidateDataUrl = await fileToDataUrl(f);
+              const approxSize = new Blob([JSON.stringify({
+                ...state,
+                profile: {
+                  ...state.profile,
+                  resumeUrl: null,
+                  resumeBlobId: null,
+                  resumePageUrls: pageUrls,
+                  resumeDataUrl: candidateDataUrl,
+                  resumeFileName: f.name,
+                  resumeMime: f.type || 'application/pdf'
+                }
+              })]).size;
+              if (approxSize < 880000) {
+                savedDataUrl = candidateDataUrl;
+              }
+            }
+
+            state.profile.resumeUrl = null;
+            state.profile.resumeBlobId = null;
+            state.profile.resumePageUrls = pageUrls;
+            state.profile.resumeDataUrl = savedDataUrl;
           } else {
             notify('Uploading resume to cloud...');
             const cloudUrl = await uploadToCloudinary(f, 'image');
@@ -3310,8 +3317,9 @@
         }
         notify(`Resume uploaded: ${f.name}`);
       } catch (err) {
+        console.error(err);
         e.target.value = '';
-        notify('Resume upload failed — check file or Cloudinary preset');
+        notify(`Resume upload failed: ${err?.message || 'please try again'}`);
       }
     };
 
