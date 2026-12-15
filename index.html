@@ -440,6 +440,133 @@
         opacity: 0.9;
       }
     }
+
+    /* =====================================================================
+       FOCUS EDITOR: DIRECT BORDER MIDPOINT RESIZE, CORNERS, TOP ROTATION
+       ===================================================================== */
+    .fe-frame-box {
+      position: relative;
+      border: 1px solid var(--ink);
+      background-color: var(--frame);
+      box-sizing: border-box;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .fe-frame-box.is-snapped {
+      border-color: #E2BE4A;
+      box-shadow: 0 0 0 1px rgba(226, 190, 74, 0.5);
+    }
+    .fe-clip {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      touch-action: none;
+    }
+    .fe-clip:active { cursor: grabbing; }
+
+    /* 4 Midpoint Border Grab Handles */
+    .fe-edge-handle {
+      position: absolute;
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      background: transparent;
+    }
+    .fe-edge-handle::after {
+      content: '';
+      display: block;
+      background-color: var(--bg);
+      border: 1px solid var(--ink);
+      transition: background-color 0.15s ease, transform 0.15s ease;
+    }
+    .fe-edge-handle:hover::after,
+    .fe-edge-handle:active::after {
+      background-color: var(--ink);
+    }
+    .fe-edge-n {
+      top: -16px; left: 50%; transform: translateX(-50%);
+      width: 44px; height: 32px; cursor: ns-resize;
+    }
+    .fe-edge-s {
+      bottom: -16px; left: 50%; transform: translateX(-50%);
+      width: 44px; height: 32px; cursor: ns-resize;
+    }
+    .fe-edge-n::after, .fe-edge-s::after { width: 28px; height: 5px; }
+
+    .fe-edge-e {
+      right: -16px; top: 50%; transform: translateY(-50%);
+      width: 32px; height: 44px; cursor: ew-resize;
+    }
+    .fe-edge-w {
+      left: -16px; top: 50%; transform: translateY(-50%);
+      width: 32px; height: 44px; cursor: ew-resize;
+    }
+    .fe-edge-e::after, .fe-edge-w::after { width: 5px; height: 28px; }
+
+    /* 4 Corner Zoom Handles */
+    .fe-corner-handle {
+      position: absolute;
+      z-index: 13;
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+    .fe-corner-handle::after {
+      content: '';
+      width: 8px;
+      height: 8px;
+      background-color: var(--bg);
+      border: 1px solid var(--ink);
+      transition: background-color 0.15s ease;
+    }
+    .fe-corner-handle:hover::after,
+    .fe-corner-handle:active::after { background-color: var(--ink); }
+    .fe-corner-nw { top: -15px; left: -15px; cursor: nwse-resize; }
+    .fe-corner-ne { top: -15px; right: -15px; cursor: nesw-resize; }
+    .fe-corner-sw { bottom: -15px; left: -15px; cursor: nesw-resize; }
+    .fe-corner-se { bottom: -15px; right: -15px; cursor: nwse-resize; }
+
+    /* Top Rotation Handle */
+    .fe-rot-handle {
+      position: absolute;
+      top: -38px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 34px;
+      height: 30px;
+      z-index: 13;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      cursor: grab;
+      touch-action: none;
+    }
+    .fe-rot-handle:active { cursor: grabbing; }
+    .fe-rot-knob {
+      width: 11px;
+      height: 11px;
+      border-radius: 9999px;
+      background-color: var(--bg);
+      border: 1.25px solid var(--ink);
+      transition: background-color 0.15s ease;
+    }
+    .fe-rot-handle:hover .fe-rot-knob,
+    .fe-rot-handle:active .fe-rot-knob { background-color: var(--ink); }
+    .fe-rot-stem {
+      width: 1px;
+      height: 13px;
+      background-color: var(--ink);
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -1132,71 +1259,69 @@
 
       <!-- Centered Interactive Preview Stage -->
       <div class="space-y-2">
-        <div class="flex items-center justify-between text-[11px] font-mono-quiet text-muted">
-          <span>drag image to pan · snaps to center</span>
-          <span id="fe-transform-readout">0° · 1.00× · original</span>
+        <div class="flex items-center justify-between gap-2 text-[11px] font-mono-quiet text-muted">
+          <span>drag border midpoints to resize · corners to zoom · top handle to rotate · image to pan</span>
+          <span id="fe-transform-readout" class="shrink-0">0° · 1.00× · original</span>
         </div>
-        <div id="fe-stage-wrap" class="w-full bg-frame border border-hairline flex items-center justify-center p-3 sm:p-5 overflow-hidden">
-          <div id="fe-stage" class="relative w-full max-w-md max-h-[44vh] overflow-hidden bg-frame border border-hairline flex items-center justify-center select-none" style="cursor: grab; touch-action: none;">
-            <img id="fe-preview-img" src="" alt="" class="max-w-full max-h-[42vh] object-contain pointer-events-none select-none" />
-            <div id="fe-guide-h" class="snap-guide-h"></div>
-            <div id="fe-guide-v" class="snap-guide-v"></div>
+        <div id="fe-stage-wrap" class="w-full bg-frame border border-hairline flex items-center justify-center pt-12 pb-8 px-8 sm:px-12 min-h-[260px]">
+          <div id="fe-frame-box" class="fe-frame-box">
+            <div id="fe-rot-handle" class="fe-rot-handle" title="Drag to rotate (snaps every 45°)">
+              <span class="fe-rot-knob"></span>
+              <span class="fe-rot-stem"></span>
+            </div>
+            <div class="fe-edge-handle fe-edge-n" data-edge="n" title="Drag top border to resize"></div>
+            <div class="fe-edge-handle fe-edge-s" data-edge="s" title="Drag bottom border to resize"></div>
+            <div class="fe-edge-handle fe-edge-e" data-edge="e" title="Drag right border to resize"></div>
+            <div class="fe-edge-handle fe-edge-w" data-edge="w" title="Drag left border to resize"></div>
+            <div class="fe-corner-handle fe-corner-nw" data-corner="nw" title="Drag corner to zoom"></div>
+            <div class="fe-corner-handle fe-corner-ne" data-corner="ne" title="Drag corner to zoom"></div>
+            <div class="fe-corner-handle fe-corner-sw" data-corner="sw" title="Drag corner to zoom"></div>
+            <div class="fe-corner-handle fe-corner-se" data-corner="se" title="Drag corner to zoom"></div>
+            <div id="fe-stage" class="fe-clip select-none">
+              <img id="fe-preview-img" src="" alt="" class="w-full h-full object-cover pointer-events-none select-none" />
+              <div id="fe-guide-h" class="snap-guide-h"></div>
+              <div id="fe-guide-v" class="snap-guide-v"></div>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- Snapping Transform & Canvas Controls -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 border-t border-b border-hairline py-4 text-xs">
-        <!-- Rotation -->
-        <div class="space-y-1.5">
-          <div class="flex items-center justify-between text-[11px]">
-            <span class="text-muted">Rotation (snaps every 45°)</span>
-            <div class="flex items-center gap-2 font-mono-quiet">
-              <button type="button" onclick="nudgeFocusRotate(-90)" class="quiet-link text-[11px] py-0 min-h-0">-90°</button>
-              <span id="fe-rot-val">0°</span>
-              <button type="button" onclick="nudgeFocusRotate(90)" class="quiet-link text-[11px] py-0 min-h-0">+90°</button>
-            </div>
-          </div>
-          <input type="range" min="-180" max="180" step="1" id="fe-rot" class="draft-slider" oninput="onFocusRotateInput(Number(this.value))" />
-          <div class="flex justify-between font-mono-quiet text-[10px] text-muted">
-            <span>-180°</span><span>-90°</span><span>0°</span><span>+90°</span><span>+180°</span>
-          </div>
+      <!-- Quiet Drafting Micro-Controls (Zero Sliders) -->
+      <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-b border-hairline py-3.5 text-xs">
+        <!-- Quick Rotate -->
+        <div class="flex items-center gap-2 font-mono-quiet text-[11px]">
+          <span class="text-muted font-sans">rotate:</span>
+          <button type="button" onclick="nudgeFocusRotate(-90)" class="quiet-link py-0 min-h-0">-90°</button>
+          <button type="button" onclick="setFocusRotateZero()" class="quiet-link py-0 min-h-0" title="Reset rotation to 0°"><span id="fe-rot-val">0°</span></button>
+          <button type="button" onclick="nudgeFocusRotate(90)" class="quiet-link py-0 min-h-0">+90°</button>
         </div>
 
-        <!-- Zoom -->
-        <div class="space-y-1.5">
-          <div class="flex items-center justify-between text-[11px]">
-            <span class="text-muted">Zoom (snaps at 1.0–2.5×)</span>
-            <span id="fe-zoom-val" class="font-mono-quiet">1.00×</span>
-          </div>
-          <input type="range" min="1" max="2.5" step="0.01" id="fe-zoom" class="draft-slider" oninput="onFocusZoomInput(Number(this.value))" />
-          <div class="flex justify-between font-mono-quiet text-[10px] text-muted">
-            <span>1.0×</span><span>1.25×</span><span>1.5×</span><span>2.0×</span><span>2.5×</span>
-          </div>
+        <!-- Quick Zoom -->
+        <div class="flex items-center gap-2 font-mono-quiet text-[11px]">
+          <span class="text-muted font-sans">zoom:</span>
+          <button type="button" onclick="nudgeFocusZoom(-0.25)" class="quiet-link px-1 py-0 min-h-0" aria-label="Zoom out">−</button>
+          <span id="fe-zoom-val" class="w-10 text-center">1.00×</span>
+          <button type="button" onclick="nudgeFocusZoom(0.25)" class="quiet-link px-1 py-0 min-h-0" aria-label="Zoom in">+</button>
         </div>
 
-        <!-- Non-destructive Canvas Aspect -->
-        <div class="space-y-1.5">
-          <span class="text-[11px] text-muted block">Resize Canvas (Aspect)</span>
-          <div class="flex flex-wrap items-center gap-3 text-[11px] font-mono-quiet">
-            <button type="button" onclick="setFocusCanvasAspect('auto')" data-fa="auto" class="quiet-link fe-aspect-btn py-0 min-h-0">original</button>
-            <button type="button" onclick="setFocusCanvasAspect('1/1')" data-fa="1/1" class="quiet-link fe-aspect-btn py-0 min-h-0">1:1</button>
-            <button type="button" onclick="setFocusCanvasAspect('4/5')" data-fa="4/5" class="quiet-link fe-aspect-btn py-0 min-h-0">4:5</button>
-            <button type="button" onclick="setFocusCanvasAspect('3/4')" data-fa="3/4" class="quiet-link fe-aspect-btn py-0 min-h-0">3:4</button>
-            <button type="button" onclick="setFocusCanvasAspect('4/3')" data-fa="4/3" class="quiet-link fe-aspect-btn py-0 min-h-0">4:3</button>
-            <button type="button" onclick="setFocusCanvasAspect('16/9')" data-fa="16/9" class="quiet-link fe-aspect-btn py-0 min-h-0">16:9</button>
-          </div>
+        <!-- Aspect Snap Presets -->
+        <div class="flex flex-wrap items-center gap-2.5 text-[11px] font-mono-quiet">
+          <span class="text-muted font-sans">canvas:</span>
+          <button type="button" onclick="setFocusCanvasAspect('auto')" data-fa="auto" class="quiet-link fe-aspect-btn py-0 min-h-0">original</button>
+          <button type="button" onclick="setFocusCanvasAspect('1/1')" data-fa="1/1" class="quiet-link fe-aspect-btn py-0 min-h-0">1:1</button>
+          <button type="button" onclick="setFocusCanvasAspect('4/5')" data-fa="4/5" class="quiet-link fe-aspect-btn py-0 min-h-0">4:5</button>
+          <button type="button" onclick="setFocusCanvasAspect('3/4')" data-fa="3/4" class="quiet-link fe-aspect-btn py-0 min-h-0">3:4</button>
+          <button type="button" onclick="setFocusCanvasAspect('4/3')" data-fa="4/3" class="quiet-link fe-aspect-btn py-0 min-h-0">4:3</button>
+          <button type="button" onclick="setFocusCanvasAspect('16/9')" data-fa="16/9" class="quiet-link fe-aspect-btn py-0 min-h-0">16:9</button>
         </div>
 
-        <!-- Canvas Mat Padding -->
-        <div class="space-y-1.5">
-          <span class="text-[11px] text-muted block">Canvas Mat Border</span>
-          <div class="flex flex-wrap items-center gap-3 text-[11px] font-mono-quiet">
-            <button type="button" onclick="setFocusPadding(0)" data-fp="0" class="quiet-link fe-pad-btn py-0 min-h-0">0px</button>
-            <button type="button" onclick="setFocusPadding(12)" data-fp="12" class="quiet-link fe-pad-btn py-0 min-h-0">12px</button>
-            <button type="button" onclick="setFocusPadding(24)" data-fp="24" class="quiet-link fe-pad-btn py-0 min-h-0">24px</button>
-            <button type="button" onclick="setFocusPadding(40)" data-fp="40" class="quiet-link fe-pad-btn py-0 min-h-0">40px</button>
-          </div>
+        <!-- Canvas Mat Border -->
+        <div class="flex flex-wrap items-center gap-2.5 text-[11px] font-mono-quiet">
+          <span class="text-muted font-sans">mat:</span>
+          <button type="button" onclick="setFocusPadding(0)" data-fp="0" class="quiet-link fe-pad-btn py-0 min-h-0">0px</button>
+          <button type="button" onclick="setFocusPadding(12)" data-fp="12" class="quiet-link fe-pad-btn py-0 min-h-0">12px</button>
+          <button type="button" onclick="setFocusPadding(24)" data-fp="24" class="quiet-link fe-pad-btn py-0 min-h-0">24px</button>
+          <button type="button" onclick="setFocusPadding(40)" data-fp="40" class="quiet-link fe-pad-btn py-0 min-h-0">40px</button>
         </div>
       </div>
 
@@ -1268,11 +1393,12 @@
 
     <div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 text-[11px]">
       <!-- Zoom + Center -->
-      <div class="flex items-center gap-2.5 min-w-[170px] flex-1">
-        <span class="text-muted shrink-0">zoom</span>
-        <input type="range" min="1" max="2.5" step="0.01" id="tb-zoom" class="draft-slider my-0" oninput="onThumbZoomInput(Number(this.value))" />
-        <span id="tb-zoom-val" class="font-mono-quiet w-10 text-right shrink-0">1.00×</span>
-        <button type="button" onclick="centerThumbOffset()" class="quiet-link text-[11px] min-h-0 py-0 underline underline-offset-4">center</button>
+      <div class="flex items-center gap-2">
+        <span class="text-muted shrink-0">zoom:</span>
+        <button type="button" onclick="nudgeThumbZoom(-0.25)" class="quiet-link px-1 min-h-0 py-0 font-mono-quiet" aria-label="Zoom out">−</button>
+        <span id="tb-zoom-val" class="font-mono-quiet w-10 text-center shrink-0">1.00×</span>
+        <button type="button" onclick="nudgeThumbZoom(0.25)" class="quiet-link px-1 min-h-0 py-0 font-mono-quiet" aria-label="Zoom in">+</button>
+        <button type="button" onclick="centerThumbOffset()" class="quiet-link text-[11px] min-h-0 py-0 underline underline-offset-4 ml-1">center</button>
       </div>
 
       <!-- Span -->
@@ -4004,6 +4130,8 @@
     // =========================================================================
     // 11B. CENTERED FOCUS EDITOR, INLINE THUMBNAIL MODE & NEW PAGE MODAL
     // =========================================================================
+    let focusNatRatio = 1;
+
     function snapValue(val, stops, threshold) {
       for (const s of stops) {
         if (Math.abs(val - s) <= threshold) return { value: s, snapped: true };
@@ -4011,20 +4139,58 @@
       return { value: val, snapped: false };
     }
 
-    function syncFocusPreview() {
+    function parseAspectRatio(aspectStr, fallback = 1) {
+      if (!aspectStr || aspectStr === 'auto') return fallback || 1;
+      const parts = String(aspectStr).split('/');
+      if (parts.length === 2) {
+        const w = Number(parts[0]);
+        const h = Number(parts[1]);
+        if (w > 0 && h > 0) return Math.max(0.25, Math.min(4, w / h));
+      }
+      return fallback || 1;
+    }
+
+    function formatAspectLabel(aspectStr) {
+      if (!aspectStr || aspectStr === 'auto') return 'original';
+      if (['1/1', '4/5', '3/4', '4/3', '16/9'].includes(aspectStr)) {
+        return aspectStr.replace('/', ':');
+      }
+      return `${parseAspectRatio(aspectStr, focusNatRatio).toFixed(2)}:1`;
+    }
+
+    function getFocusMaxBoxDims() {
+      const wrap = document.getElementById('fe-stage-wrap');
+      const wrapW = wrap ? wrap.getBoundingClientRect().width : 520;
+      const maxW = Math.min(440, Math.max(200, (wrapW || 520) - 96));
+      const maxH = Math.min(340, Math.max(180, Math.round(window.innerHeight * 0.38)));
+      return { maxW, maxH };
+    }
+
+    function syncFocusPreview(preserveBoxSize = false) {
       const img = document.getElementById('fe-preview-img');
       const stage = document.getElementById('fe-stage');
-      if (!img || !stage || !focusTransform) return;
+      const frameBox = document.getElementById('fe-frame-box');
+      if (!img || !stage || !frameBox || !focusTransform) return;
 
-      stage.style.aspectRatio = (focusTransform.aspect && focusTransform.aspect !== 'auto') ? focusTransform.aspect : '';
+      if (!preserveBoxSize) {
+        const { maxW, maxH } = getFocusMaxBoxDims();
+        const ratio = parseAspectRatio(focusTransform.aspect, focusNatRatio);
+        let w = maxW;
+        let h = w / ratio;
+        if (h > maxH) {
+          h = maxH;
+          w = h * ratio;
+        }
+        frameBox.style.width = `${Math.round(w)}px`;
+        frameBox.style.height = `${Math.round(h)}px`;
+      }
+
       applyWorkTransformToImg(img, stage, focusTransform);
 
-      document.getElementById('fe-rot').value = focusTransform.rotate;
       document.getElementById('fe-rot-val').textContent = `${focusTransform.rotate}°`;
-      document.getElementById('fe-zoom').value = focusTransform.zoom;
       document.getElementById('fe-zoom-val').textContent = `${focusTransform.zoom.toFixed(2)}×`;
       document.getElementById('fe-transform-readout').textContent =
-        `${focusTransform.rotate}° · ${focusTransform.zoom.toFixed(2)}× · ${focusTransform.aspect === 'auto' ? 'original' : focusTransform.aspect}`;
+        `${focusTransform.rotate}° · ${focusTransform.zoom.toFixed(2)}× · ${formatAspectLabel(focusTransform.aspect)}`;
 
       document.querySelectorAll('.fe-aspect-btn').forEach(b => b.classList.toggle('active', b.dataset.fa === focusTransform.aspect));
       document.querySelectorAll('.fe-pad-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.fp) === focusTransform.padding));
@@ -4045,7 +4211,18 @@
       focusAssets = JSON.parse(JSON.stringify(w.assets || []));
 
       const coverSrc = await getWorkCoverUrl(w);
-      document.getElementById('fe-preview-img').src = coverSrc;
+      const previewImg = document.getElementById('fe-preview-img');
+      previewImg.onload = () => {
+        if (previewImg.naturalWidth > 0 && previewImg.naturalHeight > 0) {
+          focusNatRatio = previewImg.naturalWidth / previewImg.naturalHeight;
+          syncFocusPreview(false);
+        }
+      };
+      previewImg.src = coverSrc;
+      if (previewImg.complete && previewImg.naturalWidth > 0) {
+        focusNatRatio = previewImg.naturalWidth / previewImg.naturalHeight;
+      }
+
       document.getElementById('fe-title').value = w.title || '';
       document.getElementById('fe-year').value = w.year || '';
       document.getElementById('fe-desc').value = w.description || '';
@@ -4061,9 +4238,9 @@
       `).join('');
 
       renderFocusAssets();
-      syncFocusPreview();
       document.getElementById('focus-editor-modal').classList.add('open');
       document.body.style.overflow = 'hidden';
+      syncFocusPreview(false);
       StudioSound.lift();
     };
 
@@ -4072,6 +4249,7 @@
       focusAssets = [];
       focusTransform = null;
       focusDeleteArmed = false;
+      document.getElementById('fe-frame-box')?.classList.remove('is-snapped');
       document.getElementById('focus-editor-modal').classList.remove('open');
       document.body.style.overflow = '';
     };
@@ -4080,7 +4258,7 @@
       if (!focusTransform) return;
       focusTransform = { rotate: 0, zoom: 1, offsetX: 0, offsetY: 0, aspect: 'auto', padding: 0 };
       StudioSound.snap();
-      syncFocusPreview();
+      syncFocusPreview(false);
     };
 
     window.nudgeFocusRotate = function(delta) {
@@ -4090,37 +4268,37 @@
       if (next < -180) next += 360;
       focusTransform.rotate = next;
       StudioSound.snap();
-      syncFocusPreview();
+      syncFocusPreview(true);
     };
 
-    window.onFocusRotateInput = function(raw) {
+    window.setFocusRotateZero = function() {
       if (!focusTransform) return;
-      const res = snapValue(raw, [-180, -135, -90, -45, 0, 45, 90, 135, 180], 5);
-      if (res.snapped && focusTransform.rotate !== res.value) StudioSound.snap();
-      focusTransform.rotate = res.value;
-      syncFocusPreview();
+      focusTransform.rotate = 0;
+      StudioSound.snap();
+      syncFocusPreview(true);
     };
 
-    window.onFocusZoomInput = function(raw) {
+    window.nudgeFocusZoom = function(delta) {
       if (!focusTransform) return;
+      const raw = Math.max(1, Math.min(2.5, Number((focusTransform.zoom + delta).toFixed(2))));
       const res = snapValue(raw, [1, 1.25, 1.5, 2, 2.5], 0.05);
-      if (res.snapped && focusTransform.zoom !== res.value) StudioSound.snap();
       focusTransform.zoom = Number(res.value.toFixed(2));
-      syncFocusPreview();
+      StudioSound.snap();
+      syncFocusPreview(true);
     };
 
     window.setFocusCanvasAspect = function(aspect) {
       if (!focusTransform) return;
       focusTransform.aspect = aspect;
       StudioSound.snap();
-      syncFocusPreview();
+      syncFocusPreview(false);
     };
 
     window.setFocusPadding = function(px) {
       if (!focusTransform) return;
       focusTransform.padding = px;
       StudioSound.snap();
-      syncFocusPreview();
+      syncFocusPreview(true);
     };
 
     function renderFocusAssets() {
@@ -4195,6 +4373,7 @@
       state.works[idx] = {
         ...state.works[idx],
         title, year, description, published, tabs,
+        framing: (focusTransform.aspect && focusTransform.aspect !== 'auto') ? 'natural' : (state.works[idx].framing || 'natural'),
         assets: focusAssets,
         transform: { ...focusTransform },
         coverBlobId: firstImg?.blobId || (firstImg?.url ? null : state.works[idx].coverBlobId),
@@ -4223,58 +4402,257 @@
       if (id) enterThumbnailMode(id);
     };
 
-    // Focus Editor stage drag-to-pan with center snap guides
-    (function initFocusStagePan() {
+    // Focus Editor Direct Border Midpoint Resize, Corner Zoom, Top Rotation & Stage Pan/Pinch
+    (function initFocusDirectHandles() {
+      const box = document.getElementById('fe-frame-box');
       const stage = document.getElementById('fe-stage');
-      if (!stage) return;
-      let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+      const rotHandle = document.getElementById('fe-rot-handle');
+      if (!box || !stage) return;
+
+      // 1. 4 Midpoint Border Resize Handles
+      box.querySelectorAll('[data-edge]').forEach(handle => {
+        const edge = handle.dataset.edge;
+        let active = false, startX = 0, startY = 0, startW = 0, startH = 0, maxW = 440, maxH = 340;
+
+        handle.addEventListener('pointerdown', (e) => {
+          if (!focusTransform) return;
+          e.preventDefault();
+          e.stopPropagation();
+          active = true;
+          startX = e.clientX;
+          startY = e.clientY;
+          const r = box.getBoundingClientRect();
+          startW = r.width;
+          startH = r.height;
+          ({ maxW, maxH } = getFocusMaxBoxDims());
+          handle.setPointerCapture?.(e.pointerId);
+          StudioSound.lift();
+        });
+
+        handle.addEventListener('pointermove', (e) => {
+          if (!active || !focusTransform) return;
+          const dx = e.clientX - startX;
+          const dy = e.clientY - startY;
+          let newW = startW;
+          let newH = startH;
+          if (edge === 'e') newW = startW + dx * 2;
+          else if (edge === 'w') newW = startW - dx * 2;
+          else if (edge === 's') newH = startH + dy * 2;
+          else if (edge === 'n') newH = startH - dy * 2;
+
+          newW = Math.max(100, Math.min(maxW, newW));
+          newH = Math.max(100, Math.min(maxH, newH));
+
+          const ratioStops = [
+            { label: 'auto', r: focusNatRatio },
+            { label: '1/1', r: 1 },
+            { label: '4/5', r: 0.8 },
+            { label: '3/4', r: 0.75 },
+            { label: '4/3', r: 4 / 3 },
+            { label: '16/9', r: 16 / 9 }
+          ];
+          const rawRatio = newW / newH;
+          let snappedLabel = null;
+          for (const stop of ratioStops) {
+            if (Math.abs(rawRatio - stop.r) <= 0.045) {
+              snappedLabel = stop.label;
+              if (edge === 'e' || edge === 'w') {
+                newW = Math.max(100, Math.min(maxW, newH * stop.r));
+              } else {
+                newH = Math.max(100, Math.min(maxH, newW / stop.r));
+              }
+              break;
+            }
+          }
+
+          if (snappedLabel) {
+            if (focusTransform.aspect !== snappedLabel) StudioSound.snap();
+            focusTransform.aspect = snappedLabel;
+            box.classList.add('is-snapped');
+          } else {
+            focusTransform.aspect = `${Math.round(newW)}/${Math.round(newH)}`;
+            box.classList.remove('is-snapped');
+          }
+
+          box.style.width = `${Math.round(newW)}px`;
+          box.style.height = `${Math.round(newH)}px`;
+          syncFocusPreview(true);
+        });
+
+        const endEdge = () => {
+          if (!active) return;
+          active = false;
+          box.classList.remove('is-snapped');
+          StudioSound.drop();
+          syncFocusPreview(false);
+        };
+        handle.addEventListener('pointerup', endEdge);
+        handle.addEventListener('pointercancel', endEdge);
+      });
+
+      // 2. 4 Corner Proportional Zoom Handles
+      box.querySelectorAll('[data-corner]').forEach(handle => {
+        let active = false, cx = 0, cy = 0, startDist = 1, startZoom = 1;
+
+        handle.addEventListener('pointerdown', (e) => {
+          if (!focusTransform) return;
+          e.preventDefault();
+          e.stopPropagation();
+          active = true;
+          const r = box.getBoundingClientRect();
+          cx = r.left + r.width / 2;
+          cy = r.top + r.height / 2;
+          startDist = Math.max(20, Math.hypot(e.clientX - cx, e.clientY - cy));
+          startZoom = focusTransform.zoom;
+          handle.setPointerCapture?.(e.pointerId);
+          StudioSound.lift();
+        });
+
+        handle.addEventListener('pointermove', (e) => {
+          if (!active || !focusTransform) return;
+          const dist = Math.hypot(e.clientX - cx, e.clientY - cy);
+          const rawZoom = Math.max(1, Math.min(2.5, startZoom * (dist / startDist)));
+          const res = snapValue(rawZoom, [1, 1.25, 1.5, 2, 2.5], 0.05);
+          if (res.snapped && focusTransform.zoom !== res.value) StudioSound.snap();
+          box.classList.toggle('is-snapped', res.snapped);
+          focusTransform.zoom = Number(res.value.toFixed(2));
+          syncFocusPreview(true);
+        });
+
+        const endCorner = () => {
+          if (!active) return;
+          active = false;
+          box.classList.remove('is-snapped');
+          StudioSound.drop();
+        };
+        handle.addEventListener('pointerup', endCorner);
+        handle.addEventListener('pointercancel', endCorner);
+      });
+
+      // 3. Top Rotation Handle
+      if (rotHandle) {
+        let active = false, cx = 0, cy = 0;
+
+        rotHandle.addEventListener('pointerdown', (e) => {
+          if (!focusTransform) return;
+          e.preventDefault();
+          e.stopPropagation();
+          active = true;
+          const r = box.getBoundingClientRect();
+          cx = r.left + r.width / 2;
+          cy = r.top + r.height / 2;
+          rotHandle.setPointerCapture?.(e.pointerId);
+          StudioSound.lift();
+        });
+
+        rotHandle.addEventListener('pointermove', (e) => {
+          if (!active || !focusTransform) return;
+          let deg = Math.round(Math.atan2(e.clientY - cy, e.clientX - cx) * (180 / Math.PI) + 90);
+          while (deg > 180) deg -= 360;
+          while (deg < -180) deg += 360;
+          const res = snapValue(deg, [-180, -135, -90, -45, 0, 45, 90, 135, 180], 5);
+          if (res.snapped && focusTransform.rotate !== res.value) StudioSound.snap();
+          box.classList.toggle('is-snapped', res.snapped);
+          focusTransform.rotate = res.value;
+          syncFocusPreview(true);
+        });
+
+        const endRot = () => {
+          if (!active) return;
+          active = false;
+          box.classList.remove('is-snapped');
+          StudioSound.drop();
+        };
+        rotHandle.addEventListener('pointerup', endRot);
+        rotHandle.addEventListener('pointercancel', endRot);
+      }
+
+      // 4. Stage Pan + iPad Pinch-to-Zoom + Wheel Zoom
+      const pointers = new Map();
+      let sx = 0, sy = 0, ox = 0, oy = 0, pinchDist = 0, pinchZoom = 1;
 
       stage.addEventListener('pointerdown', (e) => {
         if (!focusTransform) return;
-        dragging = true;
-        sx = e.clientX;
-        sy = e.clientY;
-        ox = focusTransform.offsetX;
-        oy = focusTransform.offsetY;
-        stage.style.cursor = 'grabbing';
+        e.preventDefault();
         stage.setPointerCapture?.(e.pointerId);
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pointers.size === 1) {
+          sx = e.clientX;
+          sy = e.clientY;
+          ox = focusTransform.offsetX;
+          oy = focusTransform.offsetY;
+          stage.style.cursor = 'grabbing';
+        } else if (pointers.size === 2) {
+          const [p1, p2] = Array.from(pointers.values());
+          pinchDist = Math.max(10, Math.hypot(p2.x - p1.x, p2.y - p1.y));
+          pinchZoom = focusTransform.zoom;
+        }
       });
 
       stage.addEventListener('pointermove', (e) => {
-        if (!dragging || !focusTransform) return;
-        const rect = stage.getBoundingClientRect();
-        const dx = ((e.clientX - sx) / Math.max(120, rect.width)) * 100;
-        const dy = ((e.clientY - sy) / Math.max(120, rect.height)) * 100;
-        let nx = Math.max(-45, Math.min(45, ox + dx));
-        let ny = Math.max(-45, Math.min(45, oy + dy));
+        if (!pointers.has(e.pointerId) || !focusTransform) return;
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-        const snapX = Math.abs(nx) < 2.2;
-        const snapY = Math.abs(ny) < 2.2;
-        if (snapX) {
-          if (focusTransform.offsetX !== 0) StudioSound.snap();
-          nx = 0;
-        }
-        if (snapY) {
-          if (focusTransform.offsetY !== 0) StudioSound.snap();
-          ny = 0;
-        }
-        document.getElementById('fe-guide-v')?.classList.toggle('active', snapX);
-        document.getElementById('fe-guide-h')?.classList.toggle('active', snapY);
+        if (pointers.size === 1) {
+          const rect = stage.getBoundingClientRect();
+          const dx = ((e.clientX - sx) / Math.max(100, rect.width)) * 100;
+          const dy = ((e.clientY - sy) / Math.max(100, rect.height)) * 100;
+          let nx = Math.max(-45, Math.min(45, ox + dx));
+          let ny = Math.max(-45, Math.min(45, oy + dy));
 
-        focusTransform.offsetX = Number(nx.toFixed(1));
-        focusTransform.offsetY = Number(ny.toFixed(1));
-        syncFocusPreview();
+          const snapX = Math.abs(nx) < 2.2;
+          const snapY = Math.abs(ny) < 2.2;
+          if (snapX) {
+            if (focusTransform.offsetX !== 0) StudioSound.snap();
+            nx = 0;
+          }
+          if (snapY) {
+            if (focusTransform.offsetY !== 0) StudioSound.snap();
+            ny = 0;
+          }
+          document.getElementById('fe-guide-v')?.classList.toggle('active', snapX);
+          document.getElementById('fe-guide-h')?.classList.toggle('active', snapY);
+
+          focusTransform.offsetX = Number(nx.toFixed(1));
+          focusTransform.offsetY = Number(ny.toFixed(1));
+          syncFocusPreview(true);
+        } else if (pointers.size === 2) {
+          const [p1, p2] = Array.from(pointers.values());
+          const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+          const rawZoom = Math.max(1, Math.min(2.5, pinchZoom * (dist / pinchDist)));
+          const res = snapValue(rawZoom, [1, 1.25, 1.5, 2, 2.5], 0.05);
+          if (res.snapped && focusTransform.zoom !== res.value) StudioSound.snap();
+          focusTransform.zoom = Number(res.value.toFixed(2));
+          syncFocusPreview(true);
+        }
       });
 
-      const endPan = () => {
-        if (!dragging) return;
-        dragging = false;
-        stage.style.cursor = 'grab';
-        document.getElementById('fe-guide-v')?.classList.remove('active');
-        document.getElementById('fe-guide-h')?.classList.remove('active');
+      const endPan = (e) => {
+        pointers.delete(e.pointerId);
+        if (pointers.size === 0) {
+          stage.style.cursor = 'grab';
+          document.getElementById('fe-guide-v')?.classList.remove('active');
+          document.getElementById('fe-guide-h')?.classList.remove('active');
+        }
       };
       stage.addEventListener('pointerup', endPan);
       stage.addEventListener('pointercancel', endPan);
+
+      stage.addEventListener('wheel', (e) => {
+        if (!focusTransform) return;
+        e.preventDefault();
+        const next = Math.max(1, Math.min(2.5, focusTransform.zoom + (e.deltaY < 0 ? 0.08 : -0.08)));
+        const res = snapValue(next, [1, 1.25, 1.5, 2, 2.5], 0.05);
+        if (res.snapped && focusTransform.zoom !== res.value) StudioSound.snap();
+        focusTransform.zoom = Number(res.value.toFixed(2));
+        syncFocusPreview(true);
+      }, { passive: false });
+
+      window.addEventListener('resize', () => {
+        if (focusWorkId && document.getElementById('focus-editor-modal').classList.contains('open')) {
+          syncFocusPreview(false);
+        }
+      });
     })();
 
     // =========================================================================
@@ -4290,7 +4668,6 @@
       bar.classList.remove('hidden');
       const t = getWorkTransform(w);
       document.getElementById('tb-work-title').textContent = w.title || 'Thumbnail';
-      document.getElementById('tb-zoom').value = t.zoom;
       document.getElementById('tb-zoom-val').textContent = `${t.zoom.toFixed(2)}×`;
 
       document.querySelectorAll('.tb-span-btn').forEach(b => b.classList.toggle('active', b.dataset.ts === (w.span || '1')));
@@ -4435,13 +4812,14 @@
       }, { passive: false });
     }
 
-    window.onThumbZoomInput = function(raw) {
+    window.nudgeThumbZoom = function(delta) {
       const w = state.works.find(x => x.id === activeThumbnailWorkId);
       if (!w) return;
       if (!w.transform) w.transform = getWorkTransform(w);
+      const raw = Math.max(1, Math.min(2.5, Number((w.transform.zoom + delta).toFixed(2))));
       const res = snapValue(raw, [1, 1.25, 1.5, 2, 2.5], 0.05);
-      if (res.snapped && w.transform.zoom !== res.value) StudioSound.snap();
       w.transform.zoom = Number(res.value.toFixed(2));
+      StudioSound.snap();
       const frame = document.querySelector(`#gallery-container .art-item[data-work-id="${w.id}"] .art-frame`);
       applyWorkTransformToImg(frame?.querySelector('img'), frame, w.transform);
       syncThumbBarUI();
@@ -4474,6 +4852,7 @@
       const w = state.works.find(x => x.id === activeThumbnailWorkId);
       if (!w) return;
       w.framing = framing;
+      if (w.transform) w.transform.aspect = 'auto';
       StudioSound.snap();
       await renderGallery();
       syncThumbBarUI();
