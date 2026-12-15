@@ -1307,6 +1307,8 @@
           avatarUrl: null,
           resumeBlobId: null,
           resumeUrl: null,
+          resumePageUrls: null,
+          resumeDataUrl: null,
           resumeMime: null,
           resumeFileName: null,
           cv: {
@@ -1999,6 +2001,142 @@
       }
     }
 
+    let resumeObjectUrl = null;
+
+    function setResumeObjectUrl(blob) {
+      if (resumeObjectUrl) {
+        URL.revokeObjectURL(resumeObjectUrl);
+        resumeObjectUrl = null;
+      }
+      if (blob) resumeObjectUrl = URL.createObjectURL(blob);
+      return resumeObjectUrl;
+    }
+
+    function fileToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error || new Error('Could not read file'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function dataUrlToUint8Array(dataUrl) {
+      const base64 = (dataUrl.split(',')[1] || '');
+      const bin = atob(base64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+
+    async function renderPdfFileToPageImages(file) {
+      if (typeof pdfjsLib === 'undefined') {
+        throw new Error('PDF renderer unavailable');
+      }
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+      const pageFiles = [];
+      for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+        const page = await pdf.getPage(pageNum);
+        const baseVp = page.getViewport({ scale: 1 });
+        const scale = Math.min(2.2, Math.max(1.5, 1600 / (baseVp.width || 600)));
+        const viewport = page.getViewport({ scale });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(viewport.width);
+        canvas.height = Math.round(viewport.height);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        const pageBlob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+        if (!pageBlob) throw new Error('Could not export PDF page');
+        pageFiles.push(new File([pageBlob], `resume_page_${pageNum}.jpg`, { type: 'image/jpeg' }));
+      }
+      return pageFiles;
+    }
+
+    async function getJpegDimensions(blob) {
+      if (typeof createImageBitmap === 'function') {
+        const bmp = await createImageBitmap(blob);
+        const dims = { w: bmp.width, h: bmp.height };
+        bmp.close();
+        return dims;
+      }
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(blob);
+        img.onload = () => { URL.revokeObjectURL(url); resolve({ w: img.naturalWidth, h: img.naturalHeight }); };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Invalid image')); };
+        img.src = url;
+      });
+    }
+
+    async function buildPdfBlobFromJpegUrls(urls) {
+      const encoder = new TextEncoder();
+      const pages = [];
+      for (const url of urls) {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const blob = await res.blob();
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        const { w, h } = await getJpegDimensions(blob);
+        pages.push({ bytes, w, h });
+      }
+
+      const chunks = [];
+      let byteLen = 0;
+      const pushAscii = (str) => {
+        const b = encoder.encode(str);
+        chunks.push(b);
+        byteLen += b.length;
+      };
+      const pushBytes = (b) => {
+        chunks.push(b);
+        byteLen += b.length;
+      };
+
+      pushAscii('%PDF-1.4\n%\xFF\xFF\xFF\xFF\n');
+      const offsets = [0];
+      const totalObjs = 2 + pages.length * 3;
+      const kids = pages.map((_, i) => `${3 + i * 3} 0 R`).join(' ');
+
+      offsets[1] = byteLen;
+      pushAscii('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+      offsets[2] = byteLen;
+      pushAscii(`2 0 obj\n<< /Type /Pages /Kids [ ${kids} ] /Count ${pages.length} >>\nendobj\n`);
+
+      pages.forEach((p, i) => {
+        const pageObj = 3 + i * 3;
+        const contentObj = pageObj + 1;
+        const imgObj = pageObj + 2;
+        const wPt = 595.28;
+        const hPt = Number(((wPt * p.h) / (p.w || 1)).toFixed(2));
+        const streamText = `q\n${wPt} 0 0 ${hPt} 0 0 cm\n/Im0 Do\nQ\n`;
+
+        offsets[pageObj] = byteLen;
+        pushAscii(`${pageObj} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${wPt} ${hPt}] /Resources << /XObject << /Im0 ${imgObj} 0 R >> >> /Contents ${contentObj} 0 R >>\nendobj\n`);
+
+        offsets[contentObj] = byteLen;
+        pushAscii(`${contentObj} 0 obj\n<< /Length ${streamText.length} >>\nstream\n${streamText}endstream\nendobj\n`);
+
+        offsets[imgObj] = byteLen;
+        pushAscii(`${imgObj} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.bytes.length} >>\nstream\n`);
+        pushBytes(p.bytes);
+        pushAscii('\nendstream\nendobj\n');
+      });
+
+      const xrefOffset = byteLen;
+      pushAscii(`xref\n0 ${totalObjs + 1}\n`);
+      pushAscii('0000000000 65535 f \n');
+      for (let obj = 1; obj <= totalObjs; obj++) {
+        pushAscii(`${String(offsets[obj]).padStart(10, '0')} 00000 n \n`);
+      }
+      pushAscii(`trailer\n<< /Size ${totalObjs + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+
+      return new Blob(chunks, { type: 'application/pdf' });
+    }
+
     async function renderResume(tabTitle) {
       document.getElementById('resume-heading').textContent = tabTitle || 'Resume';
       const frameWrap = document.getElementById('resume-pdf-frame-wrap');
@@ -2010,32 +2148,36 @@
       metaEl.textContent = '';
       openLink.classList.add('hidden');
 
-      const hasResume = Boolean(state.profile.resumeUrl || state.profile.resumeBlobId);
-      if (hasResume) {
-        const blob = state.profile.resumeBlobId ? await LocalDB.getBlob(state.profile.resumeBlobId) : null;
-        const url = state.profile.resumeUrl || (state.profile.resumeBlobId ? await LocalDB.getBlobUrl(state.profile.resumeBlobId) : null);
-        if (url) {
-          frameWrap.classList.remove('hidden');
-          openLink.href = url;
-          openLink.classList.remove('hidden');
+      const pageUrls = Array.isArray(state.profile.resumePageUrls) ? state.profile.resumePageUrls.filter(Boolean) : [];
+      const dataUrl = state.profile.resumeDataUrl || null;
+      const hasResume = Boolean(pageUrls.length > 0 || dataUrl || state.profile.resumeUrl || state.profile.resumeBlobId);
 
-          const mime = blob?.type || state.profile.resumeMime || '';
-          const isImage = mime.startsWith('image/') || /\.(png|jpe?g|webp)$/i.test(state.profile.resumeFileName || url);
-          if (isImage) {
-            metaEl.textContent = state.profile.resumeFileName || 'resume image';
-            pagesEl.innerHTML = `<img src="${url}" alt="Resume" class="w-full h-auto border border-hairline bg-white block" />`;
-          } else if (typeof pdfjsLib !== 'undefined') {
+      if (hasResume) {
+        if (pageUrls.length > 0) {
+          frameWrap.classList.remove('hidden');
+          metaEl.textContent = `${state.profile.resumeFileName || 'resume.pdf'} · ${pageUrls.length} ${pageUrls.length === 1 ? 'page' : 'pages'}`;
+          if (dataUrl) {
+            openLink.href = setResumeObjectUrl(new Blob([dataUrlToUint8Array(dataUrl)], { type: 'application/pdf' }));
+          } else {
+            openLink.href = pageUrls[0];
+          }
+          openLink.classList.remove('hidden');
+          pageUrls.forEach((pageUrl, idx) => {
+            const img = document.createElement('img');
+            img.src = pageUrl;
+            img.alt = `Resume page ${idx + 1}`;
+            img.className = 'w-full h-auto border border-hairline bg-white block';
+            pagesEl.appendChild(img);
+          });
+        } else if (dataUrl) {
+          frameWrap.classList.remove('hidden');
+          openLink.href = setResumeObjectUrl(new Blob([dataUrlToUint8Array(dataUrl)], { type: 'application/pdf' }));
+          openLink.classList.remove('hidden');
+          if (typeof pdfjsLib !== 'undefined') {
             try {
               pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-              let pdf = null;
-              if (blob) {
-                pdf = await pdfjsLib.getDocument({ data: await blob.arrayBuffer() }).promise;
-              } else {
-                const res = await fetch(url);
-                pdf = await pdfjsLib.getDocument({ data: await res.arrayBuffer() }).promise;
-              }
+              const pdf = await pdfjsLib.getDocument({ data: dataUrlToUint8Array(dataUrl) }).promise;
               metaEl.textContent = `${state.profile.resumeFileName || 'resume.pdf'} · ${pdf.numPages} ${pdf.numPages === 1 ? 'page' : 'pages'}`;
-
               for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
                 const page = await pdf.getPage(pageNum);
                 const viewport = page.getViewport({ scale: Math.min(window.devicePixelRatio || 1.5, 2) * 1.4 });
@@ -2048,14 +2190,68 @@
               }
             } catch (err) {
               metaEl.textContent = state.profile.resumeFileName || 'resume.pdf';
-              pagesEl.innerHTML = `<iframe src="${url}" class="w-full h-[680px] border border-hairline bg-white"></iframe>`;
+              pagesEl.innerHTML = `<div class="border border-hairline p-6 text-xs text-muted">This PDF could not be rendered in this browser. Use "download pdf" or "open in new tab" above.</div>`;
             }
           } else {
             metaEl.textContent = state.profile.resumeFileName || 'resume.pdf';
-            pagesEl.innerHTML = `<iframe src="${url}" class="w-full h-[680px] border border-hairline bg-white"></iframe>`;
+            pagesEl.innerHTML = `<iframe src="${openLink.href}" class="w-full h-[680px] border border-hairline bg-white"></iframe>`;
           }
         } else {
-          frameWrap.classList.add('hidden');
+          const blob = state.profile.resumeBlobId ? await LocalDB.getBlob(state.profile.resumeBlobId) : null;
+          const url = state.profile.resumeUrl || (state.profile.resumeBlobId ? await LocalDB.getBlobUrl(state.profile.resumeBlobId) : null);
+          if (url) {
+            frameWrap.classList.remove('hidden');
+            openLink.href = url;
+            openLink.classList.remove('hidden');
+
+            const mime = blob?.type || state.profile.resumeMime || '';
+            const isImage = mime.startsWith('image/') || /\.(png|jpe?g|webp)$/i.test(state.profile.resumeFileName || url);
+            if (isImage) {
+              metaEl.textContent = state.profile.resumeFileName || 'resume image';
+              pagesEl.innerHTML = `<img src="${url}" alt="Resume" class="w-full h-auto border border-hairline bg-white block" />`;
+            } else if (typeof pdfjsLib !== 'undefined') {
+              let httpBlocked = false;
+              try {
+                pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+                let pdf = null;
+                if (blob) {
+                  pdf = await pdfjsLib.getDocument({ data: await blob.arrayBuffer() }).promise;
+                } else {
+                  const res = await fetch(url);
+                  if (!res.ok) {
+                    httpBlocked = true;
+                    throw new Error(`HTTP ${res.status}`);
+                  }
+                  pdf = await pdfjsLib.getDocument({ data: await res.arrayBuffer() }).promise;
+                }
+                metaEl.textContent = `${state.profile.resumeFileName || 'resume.pdf'} · ${pdf.numPages} ${pdf.numPages === 1 ? 'page' : 'pages'}`;
+
+                for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+                  const page = await pdf.getPage(pageNum);
+                  const viewport = page.getViewport({ scale: Math.min(window.devicePixelRatio || 1.5, 2) * 1.4 });
+                  const canvas = document.createElement('canvas');
+                  canvas.width = viewport.width;
+                  canvas.height = viewport.height;
+                  canvas.className = 'w-full h-auto border border-hairline bg-white block';
+                  pagesEl.appendChild(canvas);
+                  await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+                }
+              } catch (err) {
+                metaEl.textContent = state.profile.resumeFileName || 'resume.pdf';
+                if (httpBlocked) {
+                  openLink.classList.add('hidden');
+                  pagesEl.innerHTML = `<div class="border border-hairline p-6 text-xs text-muted">This PDF could not be loaded from cloud storage. Please re-upload your resume in Studio → Tabs &amp; Profile.</div>`;
+                } else {
+                  pagesEl.innerHTML = `<iframe src="${url}" class="w-full h-[680px] border border-hairline bg-white"></iframe>`;
+                }
+              }
+            } else {
+              metaEl.textContent = state.profile.resumeFileName || 'resume.pdf';
+              pagesEl.innerHTML = `<iframe src="${url}" class="w-full h-[680px] border border-hairline bg-white"></iframe>`;
+            }
+          } else {
+            frameWrap.classList.add('hidden');
+          }
         }
       } else {
         frameWrap.classList.add('hidden');
@@ -2083,14 +2279,54 @@
     }
 
     window.downloadResume = async function() {
-      const url = state.profile.resumeUrl || (state.profile.resumeBlobId ? await LocalDB.getBlobUrl(state.profile.resumeBlobId) : null);
-      if (url) {
+      const fileName = state.profile.resumeFileName || 'Laura_Lai_Resume.pdf';
+      if (state.profile.resumeDataUrl) {
+        const blob = new Blob([dataUrlToUint8Array(state.profile.resumeDataUrl)], { type: 'application/pdf' });
         const a = document.createElement('a');
-        a.href = url;
-        a.download = state.profile.resumeFileName || 'Laura_Lai_Resume.pdf';
-        if (state.profile.resumeUrl) a.target = '_blank';
+        a.href = setResumeObjectUrl(blob);
+        a.download = fileName;
         a.click();
         return;
+      }
+      if (state.profile.resumeUrl) {
+        try {
+          const res = await fetch(state.profile.resumeUrl);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const blob = await res.blob();
+          const a = document.createElement('a');
+          a.href = setResumeObjectUrl(blob);
+          a.download = fileName;
+          a.click();
+          return;
+        } catch (err) {
+          notify('This PDF could not be downloaded from cloud storage — please re-upload it in Studio.');
+          return;
+        }
+      }
+      if (state.profile.resumeBlobId) {
+        const url = await LocalDB.getBlobUrl(state.profile.resumeBlobId);
+        if (url) {
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fileName;
+          a.click();
+          return;
+        }
+      }
+      const pageUrls = Array.isArray(state.profile.resumePageUrls) ? state.profile.resumePageUrls.filter(Boolean) : [];
+      if (pageUrls.length > 0) {
+        try {
+          notify('Preparing PDF download...');
+          const pdfBlob = await buildPdfBlobFromJpegUrls(pageUrls);
+          const a = document.createElement('a');
+          a.href = setResumeObjectUrl(pdfBlob);
+          a.download = fileName;
+          a.click();
+          return;
+        } catch (err) {
+          notify('Could not generate PDF download');
+          return;
+        }
       }
       notify('Upload your PDF resume inside Studio → Tabs & Profile to enable PDF download.');
     };
@@ -2593,7 +2829,7 @@
       document.getElementById('st-ig').value = p.instagram || '';
       document.getElementById('st-as').value = p.artstation || '';
 
-      const hasResume = Boolean(p.resumeUrl || p.resumeBlobId);
+      const hasResume = Boolean(p.resumeUrl || p.resumeBlobId || p.resumeDataUrl || (Array.isArray(p.resumePageUrls) && p.resumePageUrls.length > 0));
       document.getElementById('st-resume-status').textContent = hasResume
         ? `Uploaded: ${p.resumeFileName || 'Resume.pdf'}`
         : 'No PDF uploaded yet';
@@ -2998,20 +3234,73 @@
       const f = e.target.files?.[0];
       if (!f) return;
       try {
+        const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
         if (isMediaCloudConfigured) {
-          notify('Uploading resume to cloud...');
-          const resType = f.type.startsWith('image/') ? 'image' : 'raw';
-          const cloudUrl = await uploadToCloudinary(f, resType);
-          state.profile.resumeUrl = cloudUrl;
-          state.profile.resumeBlobId = null;
+          if (isPdf) {
+            notify('Uploading resume to cloud...');
+            const rawUrl = await uploadToCloudinary(f, 'raw');
+            let rawAccessible = false;
+            try {
+              const probe = await fetch(rawUrl, { method: 'GET', cache: 'no-store' });
+              rawAccessible = probe.ok;
+            } catch {}
+
+            if (rawAccessible) {
+              state.profile.resumeUrl = rawUrl;
+              state.profile.resumePageUrls = null;
+              state.profile.resumeDataUrl = null;
+              state.profile.resumeBlobId = null;
+            } else {
+              notify('Converting PDF pages for web display...');
+              const pageFiles = await renderPdfFileToPageImages(f);
+              const pageUrls = [];
+              for (const pageFile of pageFiles) {
+                pageUrls.push(await uploadToCloudinary(pageFile, 'image'));
+              }
+
+              let savedDataUrl = null;
+              if (f.size <= 550 * 1024) {
+                const candidateDataUrl = await fileToDataUrl(f);
+                const approxSize = new Blob([JSON.stringify({
+                  ...state,
+                  profile: {
+                    ...state.profile,
+                    resumeUrl: null,
+                    resumeBlobId: null,
+                    resumePageUrls: pageUrls,
+                    resumeDataUrl: candidateDataUrl,
+                    resumeFileName: f.name,
+                    resumeMime: f.type || 'application/pdf'
+                  }
+                })]).size;
+                if (approxSize < 880000) {
+                  savedDataUrl = candidateDataUrl;
+                }
+              }
+
+              state.profile.resumeUrl = null;
+              state.profile.resumeBlobId = null;
+              state.profile.resumePageUrls = pageUrls;
+              state.profile.resumeDataUrl = savedDataUrl;
+            }
+          } else {
+            notify('Uploading resume to cloud...');
+            const cloudUrl = await uploadToCloudinary(f, 'image');
+            state.profile.resumeUrl = cloudUrl;
+            state.profile.resumePageUrls = null;
+            state.profile.resumeDataUrl = null;
+            state.profile.resumeBlobId = null;
+          }
         } else {
           const id = 'resume-' + Date.now();
           await LocalDB.saveBlob(id, f);
           state.profile.resumeBlobId = id;
           state.profile.resumeUrl = null;
+          state.profile.resumePageUrls = null;
+          state.profile.resumeDataUrl = null;
         }
         state.profile.resumeFileName = f.name;
-        state.profile.resumeMime = f.type;
+        state.profile.resumeMime = f.type || (isPdf ? 'application/pdf' : '');
         document.getElementById('st-resume-status').textContent = `Uploaded: ${f.name}`;
         document.getElementById('st-resume-actions').classList.remove('hidden');
         e.target.value = '';
@@ -3021,7 +3310,8 @@
         }
         notify(`Resume uploaded: ${f.name}`);
       } catch (err) {
-        notify('Resume upload failed — check Cloudinary preset');
+        e.target.value = '';
+        notify('Resume upload failed — check file or Cloudinary preset');
       }
     };
 
@@ -3036,8 +3326,11 @@
     };
 
     window.removeResumePDF = async function() {
+      setResumeObjectUrl(null);
       state.profile.resumeBlobId = null;
       state.profile.resumeUrl = null;
+      state.profile.resumePageUrls = null;
+      state.profile.resumeDataUrl = null;
       state.profile.resumeMime = null;
       state.profile.resumeFileName = null;
       document.getElementById('st-resume-status').textContent = 'No PDF uploaded yet';
