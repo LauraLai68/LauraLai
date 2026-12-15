@@ -1,0 +1,3237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laura Lai — Concept &amp; 3D Artist</title>
+
+  <!-- Google Fonts: Inter (300/400/500), Cormorant Garamond (light/italic), IBM Plex Mono (light) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=IBM+Plex+Mono:wght@300;400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js r128 + OrbitControls + OBJLoader + GLTFLoader -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+  <!-- PDF.js for reliable inline PDF resume rendering on Desktop & iPad -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <style>
+    /* =====================================================================
+       QUIET GALLERY-PAPER DESIGN TOKENS (FLAT, ZERO GLASSMORPHISM)
+       ===================================================================== */
+    :root {
+      --bg: #F8F7F4;
+      --frame: #F0EEE9;
+      --border: #E2DFD8;
+      --ink: #232220;
+      --muted: #78746D;
+      --accent: #9A8A86;
+      --grid-cols: 3;
+      --grid-gap: 22px;
+      --card-radius: 0px;
+      --font-heading: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-weight: 300;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    h1, h2, h3, h4, .font-heading {
+      font-family: var(--font-heading);
+      font-weight: 400;
+    }
+
+    .font-mono-quiet {
+      font-family: var(--font-mono);
+      font-weight: 300;
+    }
+
+    .bg-paper { background-color: var(--bg); }
+    .bg-frame { background-color: var(--frame); }
+    .text-ink { color: var(--ink); }
+    .text-muted { color: var(--muted); }
+    .text-accent { color: var(--accent); }
+    .border-hairline { border-color: var(--border); }
+
+    /* =====================================================================
+       PLAIN TEXT LINKS & HAIRLINE CONTROLS (NO CHUNKY BUTTONS)
+       ===================================================================== */
+    .quiet-link {
+      background: transparent;
+      border: none;
+      padding: 0.35rem 0;
+      color: var(--muted);
+      cursor: pointer;
+      text-decoration: none;
+      transition: color 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      min-height: 36px;
+    }
+    .quiet-link:hover,
+    .quiet-link.active {
+      color: var(--ink);
+    }
+    .quiet-link.active {
+      text-decoration: underline;
+      text-underline-offset: 6px;
+      text-decoration-thickness: 1px;
+    }
+
+    .hairline-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--ink);
+      padding: 0.45rem 0.9rem;
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      min-height: 38px;
+    }
+    .hairline-btn:hover {
+      border-color: var(--ink);
+    }
+    .hairline-btn.subtle {
+      color: var(--muted);
+    }
+    .hairline-btn.subtle:hover {
+      color: var(--ink);
+      border-color: var(--muted);
+    }
+
+    .hairline-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      color: var(--ink);
+      padding: 0.5rem 0;
+      font-size: 0.85rem;
+      font-family: var(--font-body);
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+    .hairline-input:focus {
+      border-bottom-color: var(--ink);
+    }
+    .hairline-textarea {
+      width: 100%;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--ink);
+      padding: 0.65rem;
+      font-size: 0.85rem;
+      font-family: var(--font-body);
+      outline: none;
+      resize: vertical;
+    }
+    .hairline-textarea:focus {
+      border-color: var(--ink);
+    }
+
+    /* =====================================================================
+       GALLERY: MASONRY (CSS GRID + RESIZEOBSERVER) & UNIFORM GRID
+       ===================================================================== */
+    .gallery-masonry {
+      display: grid;
+      grid-template-columns: repeat(var(--grid-cols), minmax(0, 1fr));
+      column-gap: var(--grid-gap);
+      row-gap: 0;
+      grid-auto-rows: 1px;
+      grid-auto-flow: dense;
+      align-items: start;
+    }
+
+    .gallery-uniform {
+      display: grid;
+      grid-template-columns: repeat(var(--grid-cols), minmax(0, 1fr));
+      gap: var(--grid-gap);
+      align-items: start;
+    }
+
+    .art-item {
+      width: 100%;
+      min-width: 0;
+      grid-column: span 1;
+    }
+    .gallery-masonry .art-item.span-2 { grid-column: span 2; }
+    .gallery-masonry .art-item.span-full { grid-column: 1 / -1; }
+
+    @media (max-width: 900px) {
+      .gallery-masonry, .gallery-uniform {
+        grid-template-columns: repeat(min(var(--grid-cols), 3), minmax(0, 1fr));
+      }
+      .gallery-masonry .art-item.span-2 { grid-column: span 2; }
+    }
+    @media (max-width: 600px) {
+      .gallery-masonry, .gallery-uniform {
+        grid-template-columns: repeat(min(var(--grid-cols), 2), minmax(0, 1fr));
+      }
+      .gallery-masonry .art-item.span-2 { grid-column: 1 / -1; }
+    }
+
+    .art-frame {
+      position: relative;
+      width: 100%;
+      background-color: var(--frame);
+      border-radius: var(--card-radius);
+      overflow: hidden;
+      cursor: pointer;
+      transition: opacity 0.25s ease;
+    }
+    .art-frame:hover {
+      opacity: 0.9;
+    }
+    .art-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .art-frame.crop-mode img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* Whisper-tiny corner mark (no loud badges) */
+    .corner-mark {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      padding: 2px 6px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      background-color: var(--bg);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      opacity: 0.88;
+      pointer-events: none;
+    }
+
+    /* =====================================================================
+       TACTILE SNAPPING SLIDERS (FLAT DRAFTING-DESK STYLE)
+       ===================================================================== */
+    input[type="range"].draft-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 1px;
+      background: var(--border);
+      outline: none;
+      margin: 10px 0;
+    }
+    input[type="range"].draft-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 11px;
+      height: 11px;
+      border-radius: 0;
+      background: var(--ink);
+      cursor: pointer;
+      border: 1px solid var(--bg);
+    }
+    input[type="range"].draft-slider::-moz-range-thumb {
+      width: 11px;
+      height: 11px;
+      border-radius: 0;
+      background: var(--ink);
+      cursor: pointer;
+      border: 1px solid var(--bg);
+    }
+
+    /* Drag-and-drop subtle outline */
+    .studio-row.dragging { opacity: 0.4; }
+    .studio-row.drag-over { border-top: 1px solid var(--ink); }
+
+    /* =====================================================================
+       FLAT FULL-SCREEN LIGHTBOX (SOLID PAPER BACKDROP, ZERO BLUR)
+       ===================================================================== */
+    .lightbox-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background-color: var(--bg);
+      display: none;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+    .lightbox-overlay.open {
+      display: flex;
+    }
+
+    .zoomable-img { cursor: zoom-in; }
+    .zoomable-img.is-zoomed {
+      max-height: none !important;
+      max-width: none !important;
+      width: auto !important;
+      cursor: zoom-out;
+    }
+
+    /* 3D Viewer Canvas */
+    .viewer-3d-canvas canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
+    }
+
+    /* Hide scrollbar on horizontal tab strip */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== QUIET TOP BAR ==================== -->
+  <div class="w-full max-w-5xl mx-auto px-5 sm:px-8 pt-5 pb-2 flex items-center justify-end gap-5 text-xs">
+    <button
+      id="theme-toggle-btn"
+      onclick="toggleLightDark()"
+      class="quiet-link text-muted hover:text-ink"
+      title="Switch between Paper and Charcoal"
+      aria-label="Toggle theme"
+    >
+      <!-- Thin 1.25px moon / sun SVG -->
+      <svg id="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"></path>
+      </svg>
+      <svg id="icon-sun" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="4"></circle>
+        <path d="M12 2.5v2.25M12 19.25v2.25M4.93 4.93l1.59 1.59M17.48 17.48l1.59 1.59M2.5 12h2.25M19.25 12h2.25M4.93 19.07l1.59-1.59M17.48 6.52l1.59-1.59"></path>
+      </svg>
+    </button>
+
+    <button
+      id="studio-entry-link"
+      onclick="handleStudioEntry()"
+      class="quiet-link font-mono-quiet text-[11px] tracking-[0.14em] lowercase"
+    >
+      studio
+    </button>
+  </div>
+
+  <!-- ==================== HEADER / PROFILE AREA ==================== -->
+  <header class="w-full max-w-5xl mx-auto px-5 sm:px-8 pt-2 pb-6">
+    <!-- Compact Profile Layout (Default) -->
+    <div id="header-compact" class="flex flex-col sm:flex-row items-start sm:items-center gap-5 sm:gap-7">
+      <div id="profile-avatar-wrap" class="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden border border-hairline bg-frame shrink-0">
+        <!-- Rendered by JS -->
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h1 id="prof-name" class="text-xl sm:text-2xl tracking-[0.06em] font-normal">Laura Lai</h1>
+          <span id="prof-subtitle" class="text-xs text-muted tracking-[0.06em]">concept &amp; 3d artist · napoli</span>
+          <span id="prof-avail-wrap" class="inline-flex items-center gap-1.5 text-[11px] text-muted">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#8D9F87] inline-block"></span>
+            <span id="prof-avail-text">available for work</span>
+          </span>
+        </div>
+        <p id="prof-bio" class="text-xs sm:text-[13px] text-muted max-w-xl mt-2 leading-relaxed"></p>
+        <div id="prof-links" class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2.5 text-[11px] tracking-[0.08em] text-muted"></div>
+      </div>
+    </div>
+
+    <!-- Centered Editorial Layout (Optional in Appearance) -->
+    <div id="header-centered" class="hidden text-center py-3">
+      <h1 id="prof-name-centered" class="text-2xl sm:text-3xl uppercase tracking-[0.26em] font-normal">LAURA LAI</h1>
+      <p id="prof-subtitle-centered" class="text-[11px] uppercase tracking-[0.24em] text-muted mt-1.5">CONCEPT &amp; 3D ARTIST · NAPOLI</p>
+      <p id="prof-bio-centered" class="text-xs text-muted max-w-lg mx-auto mt-3 leading-relaxed"></p>
+      <div id="prof-links-centered" class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 mt-2.5 text-[11px] tracking-[0.08em] text-muted"></div>
+    </div>
+
+    <!-- Quiet Modular Tabs + Subtle Layout Switch -->
+    <nav class="mt-7 pt-3 border-t border-hairline flex flex-wrap items-center justify-between gap-3">
+      <div id="tabs-bar" class="flex items-center gap-x-3 gap-y-1 overflow-x-auto no-scrollbar text-xs tracking-[0.1em]">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Whisper-quiet Layout Switch (Masonry / Grid) -->
+      <div id="public-layout-switch" class="flex items-center gap-3 text-[11px] tracking-[0.1em] shrink-0">
+        <button id="switch-masonry" onclick="setPublicLayout('masonry')" class="quiet-link" title="Masonry layout">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1">
+            <rect x="1.5" y="1.5" width="5.5" height="8" />
+            <rect x="9" y="1.5" width="5.5" height="5" />
+            <rect x="1.5" y="11.5" width="5.5" height="3" />
+            <rect x="9" y="8.5" width="5.5" height="6" />
+          </svg>
+          <span>masonry</span>
+        </button>
+        <span class="text-muted opacity-40 select-none">/</span>
+        <button id="switch-grid" onclick="setPublicLayout('uniform')" class="quiet-link" title="Uniform grid">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1">
+            <rect x="1.5" y="1.5" width="5.5" height="5.5" />
+            <rect x="9" y="1.5" width="5.5" height="5.5" />
+            <rect x="1.5" y="9" width="5.5" height="5.5" />
+            <rect x="9" y="9" width="5.5" height="5.5" />
+          </svg>
+          <span>grid</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="flex-1 w-full max-w-5xl mx-auto px-5 sm:px-8 pb-24">
+
+    <!-- GALLERY SECTION -->
+    <section id="gallery-view">
+      <p id="gallery-tab-desc" class="hidden text-xs text-muted max-w-xl mb-6 leading-relaxed"></p>
+      <div id="gallery-container" class="gallery-masonry"></div>
+      <div id="gallery-empty" class="hidden py-24 text-center text-xs text-muted tracking-[0.08em]">
+        no works in this collection yet.
+      </div>
+    </section>
+
+    <!-- RESUME SECTION -->
+    <section id="resume-view" class="hidden max-w-3xl mx-auto pt-4 space-y-8">
+      <div class="flex flex-wrap items-baseline justify-between gap-4 border-b border-hairline pb-4">
+        <div class="flex flex-wrap items-baseline gap-3">
+          <h2 id="resume-heading" class="text-base tracking-[0.14em] uppercase">Resume</h2>
+          <span id="resume-meta-info" class="font-mono-quiet text-[11px] text-muted"></span>
+        </div>
+        <div class="flex items-center gap-4 text-xs tracking-[0.1em]">
+          <a id="resume-open-link" href="#" target="_blank" rel="noopener" class="hidden quiet-link underline underline-offset-4">
+            open in new tab
+          </a>
+          <button onclick="downloadResume()" class="quiet-link underline underline-offset-4">
+            download pdf
+          </button>
+        </div>
+      </div>
+
+      <!-- Inline Rendered PDF Pages (PDF.js high-DPI canvases) or Image Resume -->
+      <div id="resume-pdf-frame-wrap" class="hidden space-y-6">
+        <div id="resume-pdf-pages" class="space-y-6"></div>
+      </div>
+
+      <!-- Clean Editable Plain-Text CV -->
+      <div id="resume-text-cv" class="space-y-8 text-sm leading-relaxed">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- TEXT NOTE TAB SECTION -->
+    <section id="note-view" class="hidden max-w-2xl mx-auto pt-6 space-y-4">
+      <h2 id="note-heading" class="text-base tracking-[0.14em] uppercase border-b border-hairline pb-3"></h2>
+      <div id="note-body" class="text-sm text-muted leading-loose whitespace-pre-line"></div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MINIMAL FOOTER ==================== -->
+  <footer class="w-full border-t border-hairline py-8 px-5 sm:px-8">
+    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] tracking-[0.08em] text-muted">
+      <p id="footer-copy">&copy; 2026 Laura Lai</p>
+      <div id="footer-links" class="flex items-center gap-5"></div>
+    </div>
+  </footer>
+
+  <!-- ==================== FLAT FULL-SCREEN LIGHTBOX ==================== -->
+  <div id="lightbox" class="lightbox-overlay" role="dialog" aria-modal="true">
+    <!-- Top Bar -->
+    <div class="w-full max-w-5xl mx-auto px-5 sm:px-8 py-4 flex items-center justify-between border-b border-hairline shrink-0">
+      <div class="flex items-center gap-4 text-[11px] font-mono-quiet text-muted">
+        <span id="lb-counter"></span>
+        <span id="lb-title" class="text-ink font-sans tracking-[0.06em] text-xs"></span>
+      </div>
+      <div class="flex items-center gap-5 text-[11px] tracking-[0.1em]">
+        <button id="lb-prev-btn" onclick="stepLightbox(-1)" class="quiet-link">prev</button>
+        <button id="lb-next-btn" onclick="stepLightbox(1)" class="quiet-link">next</button>
+        <button onclick="closeLightbox()" class="quiet-link" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25">
+            <line x1="5" y1="5" x2="19" y2="19"></line>
+            <line x1="19" y1="5" x2="5" y2="19"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Lightbox Body (Vertical Breakdown Stack) -->
+    <div id="lb-stage" class="flex-1 w-full max-w-4xl mx-auto px-5 sm:px-8 py-8 space-y-10">
+      <!-- Project Metadata -->
+      <div id="lb-header-meta" class="text-center max-w-xl mx-auto space-y-1.5">
+        <h2 id="lb-main-title" class="text-base sm:text-lg tracking-[0.06em]"></h2>
+        <p id="lb-sub-meta" class="text-[11px] text-muted tracking-[0.1em]"></p>
+        <p id="lb-desc" class="text-xs sm:text-[13px] text-muted leading-relaxed pt-1"></p>
+      </div>
+
+      <!-- Media Items Stack -->
+      <div id="lb-media-stack" class="space-y-10"></div>
+    </div>
+  </div>
+
+  <!-- ==================== STUDIO AUTH MODAL (FLAT PAPER) ==================== -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden bg-paper/95 flex items-center justify-center p-5">
+    <div class="w-full max-w-sm border border-hairline bg-paper p-7 space-y-6">
+      <div class="flex items-center justify-between border-b border-hairline pb-3">
+        <h3 class="text-xs uppercase tracking-[0.18em]">Private Creator Studio</h3>
+        <button onclick="closeAuthModal()" class="quiet-link" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25">
+            <line x1="5" y1="5" x2="19" y2="19"></line>
+            <line x1="19" y1="5" x2="5" y2="19"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div id="auth-local-section" class="space-y-4">
+        <p class="text-xs text-muted leading-relaxed">
+          Enter immediately in local mode (saved privately in this browser), or sign in with email to sync across devices.
+        </p>
+
+        <button onclick="enterStudioLocal()" class="hairline-btn w-full">
+          Enter Studio (Local Mode)
+        </button>
+      </div>
+
+      <p id="auth-live-hint" class="hidden text-xs text-muted leading-relaxed">
+        Sign in with your creator email and password to manage your live portfolio from desktop or iPad.
+      </p>
+
+      <div id="auth-form-wrap" class="border-t border-hairline pt-5 space-y-3">
+        <form onsubmit="handleEmailAuth(event)" class="space-y-3">
+          <input type="email" id="auth-email" required placeholder="email address" class="hairline-input" />
+          <input type="password" id="auth-pass" required placeholder="password" class="hairline-input" />
+          <div class="flex items-center justify-between text-[11px] pt-1">
+            <button type="button" onclick="sendRecoveryEmail()" class="quiet-link underline underline-offset-4">forgot password?</button>
+            <button type="button" id="auth-toggle-mode" onclick="toggleAuthMode()" class="quiet-link">create account</button>
+          </div>
+          <button type="submit" id="auth-submit-btn" class="hairline-btn subtle w-full mt-2">
+            sign in with email
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PRIVATE CREATOR STUDIO DRAWER ==================== -->
+  <div id="studio-drawer" class="fixed inset-0 z-50 hidden flex justify-end bg-black/20">
+    <div class="flex-1" onclick="closeStudioDrawer()"></div>
+    <aside class="w-full max-w-xl bg-paper border-l border-hairline h-full flex flex-col overflow-hidden">
+      <!-- Studio Header -->
+      <div class="px-6 py-4 border-b border-hairline flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3">
+          <span class="text-xs uppercase tracking-[0.18em]">Creator Studio</span>
+          <span id="studio-sync-label" class="font-mono-quiet text-[10px] text-muted">local</span>
+        </div>
+        <button onclick="closeStudioDrawer()" class="quiet-link text-xs tracking-[0.1em]">
+          done
+        </button>
+      </div>
+
+      <!-- 4-Tab Studio Nav -->
+      <div class="px-6 border-b border-hairline flex items-center gap-6 text-xs tracking-[0.08em] shrink-0 overflow-x-auto no-scrollbar">
+        <button onclick="setStudioTab('works')" id="stab-works" class="quiet-link active">Works</button>
+        <button onclick="setStudioTab('profile')" id="stab-profile" class="quiet-link">Tabs &amp; Profile</button>
+        <button onclick="setStudioTab('appearance')" id="stab-appearance" class="quiet-link">Appearance</button>
+        <button onclick="setStudioTab('backup')" id="stab-backup" class="quiet-link">Backup</button>
+      </div>
+
+      <!-- Studio Body -->
+      <div class="flex-1 overflow-y-auto px-6 py-6">
+
+        <!-- ========== STUDIO TAB 1: WORKS ========== -->
+        <div id="spanel-works" class="space-y-6">
+          <!-- Tactile Upload Dropzone (iPad Photos/Files friendly) -->
+          <div
+            id="upload-dropzone"
+            class="border border-dashed border-hairline p-5 text-center space-y-3 transition-colors"
+            ondragover="event.preventDefault(); this.style.borderColor='var(--ink)';"
+            ondragleave="this.style.borderColor='var(--border)';"
+            ondrop="handleDropUpload(event)"
+          >
+            <p class="text-xs text-muted">Drop or upload images, GIFs, MP4/WebM videos, or 3D models (.obj, .glb, .gltf)</p>
+            <div class="flex flex-wrap items-center justify-center gap-3">
+              <label class="hairline-btn cursor-pointer">
+                <span>+ upload media</span>
+                <input type="file" multiple class="hidden" onchange="handleQuickUpload(event)" />
+              </label>
+              <button onclick="openWorkEditor()" class="hairline-btn subtle">+ new blank project</button>
+            </div>
+            <div id="upload-preview-strip" class="hidden pt-2 text-[11px] font-mono-quiet text-muted"></div>
+            <div class="flex items-center gap-2 pt-2 max-w-sm mx-auto">
+              <input type="url" id="quick-yt-url" placeholder="or paste a YouTube URL..." class="hairline-input text-xs" />
+              <button onclick="addQuickYouTube()" class="quiet-link text-xs shrink-0 underline underline-offset-4">add</button>
+            </div>
+          </div>
+
+          <!-- Inline Work Editor (hidden unless creating/editing) -->
+          <div id="work-editor-box" class="hidden border border-hairline p-5 space-y-4 bg-frame/40">
+            <div class="flex items-center justify-between border-b border-hairline pb-2">
+              <span id="we-heading" class="text-xs uppercase tracking-[0.14em]">Edit Work</span>
+              <button onclick="closeWorkEditor()" class="quiet-link text-xs">cancel</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="sm:col-span-2">
+                <label class="text-[11px] text-muted block">Title</label>
+                <input type="text" id="we-title" class="hairline-input" placeholder="Untitled Study" />
+              </div>
+              <div>
+                <label class="text-[11px] text-muted block">Year</label>
+                <input type="text" id="we-year" class="hairline-input" placeholder="2026" />
+              </div>
+            </div>
+
+            <div>
+              <label class="text-[11px] text-muted block mb-1">Notes / Description</label>
+              <textarea id="we-desc" rows="2" class="hairline-textarea" placeholder="Process notes, medium, or project context..."></textarea>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="text-[11px] text-muted block mb-1">Masonry Span</label>
+                <select id="we-span" class="hairline-input text-xs">
+                  <option value="1">1 column</option>
+                  <option value="2">2 columns</option>
+                  <option value="full">full width</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] text-muted block mb-1">Framing</label>
+                <select id="we-framing" class="hairline-input text-xs">
+                  <option value="natural">natural (no crop)</option>
+                  <option value="portrait">portrait (3:4)</option>
+                  <option value="square">square (1:1)</option>
+                  <option value="landscape">landscape (4:3)</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <span class="text-[11px] text-muted block mb-1.5">Assign to Tabs</span>
+              <div id="we-tabs-list" class="flex flex-wrap gap-3 text-xs"></div>
+            </div>
+
+            <label class="flex items-center gap-2 text-xs cursor-pointer">
+              <input type="checkbox" id="we-published" checked class="accent-current" />
+              <span>Published (visible on public portfolio)</span>
+            </label>
+
+            <!-- Attached Breakdown Assets -->
+            <div class="border-t border-hairline pt-3 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] text-muted">Project Assets (Breakdown)</span>
+                <label class="quiet-link text-xs underline underline-offset-4 cursor-pointer">
+                  + attach file
+                  <input type="file" multiple class="hidden" onchange="handleAttachToEditor(event)" />
+                </label>
+              </div>
+              <div id="we-assets-list" class="space-y-2"></div>
+            </div>
+
+            <div class="flex justify-end gap-3 pt-2">
+              <button onclick="saveWorkEditor()" class="hairline-btn">save work</button>
+            </div>
+          </div>
+
+          <!-- Existing Works List (Drag-and-drop + iPad ↑ / ↓) -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[11px] text-muted pb-2 border-b border-hairline">
+              <span>All Works (drag or use arrows to reorder)</span>
+              <span id="works-count-label" class="font-mono-quiet"></span>
+            </div>
+            <div id="studio-works-list" class="divide-y divide-[var(--border)]"></div>
+          </div>
+        </div>
+
+        <!-- ========== STUDIO TAB 2: TABS & PROFILE ========== -->
+        <div id="spanel-profile" class="hidden space-y-8">
+          <!-- Profile Info -->
+          <div class="space-y-4">
+            <h4 class="text-xs uppercase tracking-[0.14em] border-b border-hairline pb-2">Profile</h4>
+            <div class="flex items-center gap-4">
+              <div id="st-avatar-preview" class="w-14 h-14 rounded-full overflow-hidden border border-hairline bg-frame shrink-0"></div>
+              <label class="hairline-btn subtle cursor-pointer">
+                <span>change profile image</span>
+                <input type="file" accept="image/*" class="hidden" onchange="handleAvatarUpload(event)" />
+              </label>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] text-muted">Name</label>
+                <input type="text" id="st-name" class="hairline-input" oninput="updateProfileField('name', this.value)" />
+              </div>
+              <div>
+                <label class="text-[11px] text-muted">Subtitle</label>
+                <input type="text" id="st-subtitle" class="hairline-input" oninput="updateProfileField('subtitle', this.value)" />
+              </div>
+            </div>
+            <div>
+              <label class="text-[11px] text-muted block mb-1">Short Bio</label>
+              <textarea id="st-bio" rows="2" class="hairline-textarea" oninput="updateProfileField('bio', this.value)"></textarea>
+            </div>
+            <div class="flex flex-wrap items-center gap-4">
+              <label class="flex items-center gap-2 text-xs cursor-pointer">
+                <input type="checkbox" id="st-avail" onchange="updateProfileField('available', this.checked)" />
+                <span>Show availability dot</span>
+              </label>
+              <input type="text" id="st-avail-text" class="hairline-input max-w-[180px] text-xs" placeholder="available for work" oninput="updateProfileField('availableText', this.value)" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="text-[11px] text-muted">Email</label>
+                <input type="email" id="st-email" class="hairline-input text-xs" oninput="updateProfileField('email', this.value)" />
+              </div>
+              <div>
+                <label class="text-[11px] text-muted">Instagram URL</label>
+                <input type="url" id="st-ig" class="hairline-input text-xs" oninput="updateProfileField('instagram', this.value)" />
+              </div>
+              <div>
+                <label class="text-[11px] text-muted">ArtStation URL</label>
+                <input type="url" id="st-as" class="hairline-input text-xs" oninput="updateProfileField('artstation', this.value)" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Modular Tabs Manager -->
+          <div class="space-y-3">
+            <h4 class="text-xs uppercase tracking-[0.14em] border-b border-hairline pb-2">Portfolio Tabs</h4>
+            <p class="text-[11px] text-muted">Rename, reorder, hide, change layout, or edit notes for any tab.</p>
+            <div id="st-tabs-list" class="divide-y divide-[var(--border)]"></div>
+            <div class="pt-3 border-t border-hairline space-y-2.5">
+              <span class="text-[11px] text-muted block">Add New Tab</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <input type="text" id="st-new-tab-name" placeholder="Tab name (e.g. Character Design)..." class="hairline-input flex-1 min-w-[140px] text-xs" />
+                <select id="st-new-tab-type" class="hairline-input w-auto text-xs">
+                  <option value="gallery">Artwork Gallery</option>
+                  <option value="note">Text / Info Page</option>
+                  <option value="resume">Resume PDF</option>
+                </select>
+                <select id="st-new-tab-layout" class="hairline-input w-auto text-xs">
+                  <option value="masonry">Masonry</option>
+                  <option value="uniform">Uniform Grid</option>
+                </select>
+                <button onclick="addCustomTab()" class="hairline-btn">add tab</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Resume PDF & Plain-Text CV -->
+          <div class="space-y-4">
+            <h4 class="text-xs uppercase tracking-[0.14em] border-b border-hairline pb-2">Resume &amp; CV</h4>
+            <div class="space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <span id="st-resume-status" class="text-xs text-muted">No PDF uploaded yet</span>
+                <label class="hairline-btn subtle cursor-pointer">
+                  <span>upload resume (.pdf / image)</span>
+                  <input type="file" accept="application/pdf,.pdf,image/*" class="hidden" onchange="handleResumePDFUpload(event)" />
+                </label>
+              </div>
+              <div id="st-resume-actions" class="hidden flex items-center gap-4 text-[11px]">
+                <button onclick="previewResumeTab()" class="quiet-link underline underline-offset-4">preview in resume tab</button>
+                <button onclick="removeResumePDF()" class="quiet-link text-muted">remove resume</button>
+              </div>
+            </div>
+            <div>
+              <label class="text-[11px] text-muted block mb-1">Experience (Plain Text CV)</label>
+              <textarea id="st-cv-exp" rows="3" class="hairline-textarea text-xs" oninput="updateCVField('experience', this.value)"></textarea>
+            </div>
+            <div>
+              <label class="text-[11px] text-muted block mb-1">Skills &amp; Tools</label>
+              <input type="text" id="st-cv-skills" class="hairline-input text-xs" oninput="updateCVField('skills', this.value)" />
+            </div>
+          </div>
+        </div>
+
+        <!-- ========== STUDIO TAB 3: APPEARANCE (TACTILE SNAPPING) ========== -->
+        <div id="spanel-appearance" class="hidden space-y-7">
+          <!-- Subtle Palettes -->
+          <div class="space-y-2.5">
+            <span class="text-xs uppercase tracking-[0.14em] block">Palette</span>
+            <div class="grid grid-cols-5 gap-2">
+              <button onclick="applyPalette('paper')" class="border border-hairline p-2 text-center text-[11px] bg-[#F8F7F4] text-[#232220]">Paper</button>
+              <button onclick="applyPalette('charcoal')" class="border border-hairline p-2 text-center text-[11px] bg-[#1B1B1D] text-[#EAE8E3]">Charcoal</button>
+              <button onclick="applyPalette('mist')" class="border border-hairline p-2 text-center text-[11px] bg-[#F3F5F6] text-[#262B2E]">Mist</button>
+              <button onclick="applyPalette('vellum')" class="border border-hairline p-2 text-center text-[11px] bg-[#F4EFEA] text-[#2B2522]">Vellum</button>
+              <button onclick="applyPalette('dusk')" class="border border-hairline p-2 text-center text-[11px] bg-[#201E22] text-[#EAE5E3]">Dusk</button>
+            </div>
+            <div class="flex items-center gap-4 pt-2 text-[11px] text-muted">
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="color" id="ap-bg" class="w-5 h-5 border border-hairline bg-transparent" oninput="updateAppearance('bg', this.value)" />
+                <span>paper</span>
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="color" id="ap-ink" class="w-5 h-5 border border-hairline bg-transparent" oninput="updateAppearance('ink', this.value)" />
+                <span>ink</span>
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="color" id="ap-muted" class="w-5 h-5 border border-hairline bg-transparent" oninput="updateAppearance('muted', this.value)" />
+                <span>muted</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Typography & Header -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div class="space-y-2">
+              <span class="text-xs uppercase tracking-[0.14em] block">Typography</span>
+              <div class="flex flex-col items-start gap-1 text-xs">
+                <button onclick="updateAppearance('fontMood', 'sans')" data-fm="sans" class="quiet-link fm-btn">Clean Sans (Inter)</button>
+                <button onclick="updateAppearance('fontMood', 'serif')" data-fm="serif" class="quiet-link fm-btn" style="font-family:'Cormorant Garamond',serif;font-size:15px;">Poetic Serif (Cormorant)</button>
+                <button onclick="updateAppearance('fontMood', 'mixed')" data-fm="mixed" class="quiet-link fm-btn">Mixed Editorial</button>
+              </div>
+            </div>
+            <div class="space-y-2">
+              <span class="text-xs uppercase tracking-[0.14em] block">Header Style</span>
+              <div class="flex flex-col items-start gap-1 text-xs">
+                <button onclick="updateAppearance('headerStyle', 'compact')" data-hs="compact" class="quiet-link hs-btn">Compact Profile</button>
+                <button onclick="updateAppearance('headerStyle', 'centered')" data-hs="centered" class="quiet-link hs-btn">Centered Title</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Snapping Grid Controls -->
+          <div class="space-y-5 border-t border-hairline pt-5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs uppercase tracking-[0.14em]">Grid &amp; Proportions</span>
+              <label class="flex items-center gap-2 text-[11px] text-muted cursor-pointer">
+                <input type="checkbox" id="ap-allow-switch" onchange="updateAppearance('allowVisitorLayoutSwitch', this.checked)" />
+                <span>visitor layout switch</span>
+              </label>
+            </div>
+
+            <!-- Columns Snapping Slider -->
+            <div>
+              <div class="flex justify-between text-[11px]">
+                <span class="text-muted">Columns</span>
+                <span id="ap-cols-val" class="font-mono-quiet">3</span>
+              </div>
+              <input type="range" min="2" max="6" step="1" id="ap-cols" class="draft-slider" oninput="updateAppearance('columns', Number(this.value))" />
+              <div class="flex justify-between font-mono-quiet text-[10px] text-muted">
+                <span>2</span><span>3</span><span>4</span><span>5</span><span>6</span>
+              </div>
+            </div>
+
+            <!-- Gap Snapping Stops -->
+            <div>
+              <div class="flex justify-between text-[11px]">
+                <span class="text-muted">Grid Gap</span>
+                <span id="ap-gap-val" class="font-mono-quiet">22px</span>
+              </div>
+              <input type="range" min="0" max="4" step="1" id="ap-gap-idx" class="draft-slider" oninput="updateGapByIndex(Number(this.value))" />
+              <div class="flex justify-between font-mono-quiet text-[10px] text-muted">
+                <span>4px</span><span>12px</span><span>22px</span><span>32px</span><span>44px</span>
+              </div>
+            </div>
+
+            <!-- Corner Radius Snapping Stops -->
+            <div>
+              <div class="flex justify-between text-[11px]">
+                <span class="text-muted">Frame Corners</span>
+                <span id="ap-rad-val" class="font-mono-quiet">0px</span>
+              </div>
+              <input type="range" min="0" max="3" step="1" id="ap-rad-idx" class="draft-slider" oninput="updateRadiusByIndex(Number(this.value))" />
+              <div class="flex justify-between font-mono-quiet text-[10px] text-muted">
+                <span>0px</span><span>2px</span><span>4px</span><span>8px</span>
+              </div>
+            </div>
+
+            <!-- Uniform Grid Aspect & Captions -->
+            <div class="flex flex-wrap items-center justify-between gap-4 text-xs">
+              <div class="flex items-center gap-3">
+                <span class="text-[11px] text-muted">Grid Aspect:</span>
+                <button onclick="updateAppearance('uniformAspect', '1/1')" data-ua="1/1" class="quiet-link ua-btn font-mono-quiet">1:1</button>
+                <button onclick="updateAppearance('uniformAspect', '4/5')" data-ua="4/5" class="quiet-link ua-btn font-mono-quiet">4:5</button>
+                <button onclick="updateAppearance('uniformAspect', '3/4')" data-ua="3/4" class="quiet-link ua-btn font-mono-quiet">3:4</button>
+              </div>
+              <label class="flex items-center gap-2 text-xs cursor-pointer">
+                <input type="checkbox" id="ap-captions" onchange="updateAppearance('showCaptions', this.checked)" />
+                <span>show captions</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Watermark Controls -->
+          <div class="space-y-4 border-t border-hairline pt-5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs uppercase tracking-[0.14em]">Watermark Protection</span>
+              <label class="flex items-center gap-2 text-xs cursor-pointer">
+                <input type="checkbox" id="wm-enabled" onchange="updateWatermark('enabled', this.checked)" />
+                <span>active</span>
+              </label>
+            </div>
+            <div>
+              <label class="text-[11px] text-muted">Watermark Text</label>
+              <input type="text" id="wm-text" class="hairline-input text-xs" oninput="updateWatermark('text', this.value)" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px]">
+                <span class="text-muted">Opacity</span>
+                <span id="wm-op-val" class="font-mono-quiet">25%</span>
+              </div>
+              <input type="range" min="0" max="3" step="1" id="wm-op-idx" class="draft-slider" oninput="updateWmOpacityByIndex(Number(this.value))" />
+              <div class="flex justify-between font-mono-quiet text-[10px] text-muted">
+                <span>15%</span><span>25%</span><span>40%</span><span>60%</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-4 text-xs">
+              <span class="text-[11px] text-muted">Placement:</span>
+              <button onclick="updateWatermark('placement', 'bottom-right')" data-wp="bottom-right" class="quiet-link wp-btn">bottom-right</button>
+              <button onclick="updateWatermark('placement', 'center')" data-wp="center" class="quiet-link wp-btn">center</button>
+              <button onclick="updateWatermark('placement', 'tiled')" data-wp="tiled" class="quiet-link wp-btn">tiled subtle</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ========== STUDIO TAB 4: BACKUP & ACCOUNT ========== -->
+        <div id="spanel-backup" class="hidden space-y-6">
+          <div class="space-y-2 border-b border-hairline pb-4">
+            <h4 class="text-xs uppercase tracking-[0.14em]">Live Web Status</h4>
+            <div id="st-cloud-status" class="font-mono-quiet text-[11px] text-muted space-y-1">
+              <div>database: local preview</div>
+              <div>media hosting: local browser</div>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <h4 class="text-xs uppercase tracking-[0.14em] border-b border-hairline pb-2">Portfolio Backup</h4>
+            <p class="text-xs text-muted leading-relaxed">
+              Export your portfolio structure, text, and appearance settings as a portable JSON file, or restore a previous backup.
+            </p>
+            <div class="flex flex-wrap gap-3">
+              <button onclick="exportBackupJSON()" class="hairline-btn">export backup (.json)</button>
+              <label class="hairline-btn subtle cursor-pointer">
+                <span>import backup</span>
+                <input type="file" accept="application/json" class="hidden" onchange="importBackupJSON(event)" />
+              </label>
+            </div>
+          </div>
+
+          <div class="space-y-3 border-t border-hairline pt-5">
+            <h4 class="text-xs uppercase tracking-[0.14em]">Account &amp; Recovery</h4>
+            <div class="flex flex-wrap gap-3">
+              <button onclick="sendRecoveryEmail()" class="hairline-btn subtle">send password reset email</button>
+              <button onclick="resetToDemoContent()" class="hairline-btn subtle">reset to demo works</button>
+            </div>
+          </div>
+
+          <div class="border-t border-hairline pt-5">
+            <button onclick="signOutStudio()" class="quiet-link text-xs underline underline-offset-4">
+              return to public portfolio
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+  </div>
+
+  <!-- ==================== SUBTLE STATUS MESSAGE ==================== -->
+  <div id="status-toast" class="fixed bottom-5 right-5 z-[60] pointer-events-none opacity-0 transition-opacity duration-300 bg-paper border border-hairline px-4 py-2.5 text-xs text-ink tracking-[0.04em]"></div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInAnonymously,
+      signInWithCustomToken,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      sendPasswordResetEmail,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      getDoc
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 0. LIVE WEB CONFIGURATION (Fill these in once before uploading as index.html)
+    // =========================================================================
+    const WEB_CONFIG = {
+      // 1. Firebase (Free Spark plan — no credit card needed)
+      firebase: {
+        apiKey: "AIzaSyDZf5L70YaknTjVfvDDWgqnK-d974sWaoE",
+        authDomain: "personal-website-c48dc.firebaseapp.com",
+        projectId: "personal-website-c48dc",
+        appId: "1:629624597649:web:0bfc1353ec25b6ee330"
+      },
+      // 2. Your private creator email (only this email can sign into Studio)
+      ownerEmail: "lauralaiart@gmail.com",
+      // 3. Cloudinary (Free plan — no credit card needed, hosts images/videos/3D/PDFs)
+      cloudinary: {
+        cloudName: "lfmsajxl",
+        uploadPreset: "laura_portfolio"
+      }
+    };
+
+    const isLiveWebConfigured = Boolean(WEB_CONFIG.firebase.apiKey && WEB_CONFIG.firebase.projectId);
+    const isMediaCloudConfigured = Boolean(WEB_CONFIG.cloudinary.cloudName && WEB_CONFIG.cloudinary.uploadPreset);
+
+    // =========================================================================
+    // 1. INDEXEDDB STORAGE (State + Uploaded Media Blobs) WITH MEMORY FALLBACK
+    // =========================================================================
+    const LocalDB = {
+      db: null,
+      memBlobs: new Map(),
+      memState: null,
+      urls: new Map(),
+      async init() {
+        try {
+          if (typeof indexedDB === 'undefined') return;
+          await new Promise((resolve) => {
+            const req = indexedDB.open('LauraLaiPortfolioDB', 1);
+            req.onupgradeneeded = (e) => {
+              const db = e.target.result;
+              if (!db.objectStoreNames.contains('media')) db.createObjectStore('media');
+              if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+            };
+            req.onsuccess = (e) => { this.db = e.target.result; resolve(); };
+            req.onerror = () => resolve();
+          });
+        } catch (e) {
+          this.db = null;
+        }
+      },
+      async saveBlob(id, blob) {
+        this.memBlobs.set(id, blob);
+        const url = URL.createObjectURL(blob);
+        this.urls.set(id, url);
+        if (!this.db) await this.init();
+        if (!this.db) return url;
+        return new Promise((resolve) => {
+          try {
+            const tx = this.db.transaction('media', 'readwrite');
+            tx.objectStore('media').put(blob, id);
+            tx.oncomplete = () => resolve(url);
+            tx.onerror = () => resolve(url);
+          } catch (e) {
+            resolve(url);
+          }
+        });
+      },
+      async getBlob(id) {
+        if (this.memBlobs.has(id)) return this.memBlobs.get(id);
+        if (!this.db) await this.init();
+        if (!this.db) return null;
+        return new Promise((resolve) => {
+          try {
+            const tx = this.db.transaction('media', 'readonly');
+            const req = tx.objectStore('media').get(id);
+            req.onsuccess = () => {
+              if (req.result) this.memBlobs.set(id, req.result);
+              resolve(req.result || null);
+            };
+            req.onerror = () => resolve(null);
+          } catch (e) {
+            resolve(null);
+          }
+        });
+      },
+      async getBlobUrl(id) {
+        if (this.urls.has(id)) return this.urls.get(id);
+        const blob = await this.getBlob(id);
+        if (!blob) return null;
+        const url = URL.createObjectURL(blob);
+        this.urls.set(id, url);
+        return url;
+      },
+      async saveState(obj) {
+        this.memState = obj;
+        if (!this.db) await this.init();
+        if (!this.db) return;
+        return new Promise((resolve) => {
+          try {
+            const tx = this.db.transaction('meta', 'readwrite');
+            tx.objectStore('meta').put(obj, 'state');
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch (e) {
+            resolve();
+          }
+        });
+      },
+      async loadState() {
+        if (!this.db) await this.init();
+        if (!this.db) return this.memState;
+        return new Promise((resolve) => {
+          try {
+            const tx = this.db.transaction('meta', 'readonly');
+            const req = tx.objectStore('meta').get('state');
+            req.onsuccess = () => resolve(req.result || this.memState || null);
+            req.onerror = () => resolve(this.memState || null);
+          } catch (e) {
+            resolve(this.memState || null);
+          }
+        });
+      }
+    };
+
+    // =========================================================================
+    // 2. BESPOKE ETHEREAL / DELICATE PROCEDURAL ARTWORK GENERATOR (12 PIECES)
+    // =========================================================================
+    function createDelicateArt(kind, w = 720, h = 920) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+
+      // Soft paper grain base
+      const paperColors = {
+        portraitWash: '#f5f2ed',
+        angelSketch: '#faf8f5',
+        handsInk: '#f7f6f2',
+        botanicalRose: '#f4efea',
+        charcoalNocturne: '#1d1c1e',
+        porcelainWing: '#edeae5',
+        haloStudy: '#222024',
+        silhouettedRelic: '#1b1a1c',
+        inkFigure: '#f8f7f4',
+        watercolorMist: '#f1f3f4',
+        duskPortrait: '#242125',
+        ribbonSketch: '#f6f4f0',
+        avatar: '#ece9e4'
+      };
+      ctx.fillStyle = paperColors[kind] || '#f6f4f0';
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle paper fiber speckles
+      ctx.fillStyle = (kind.includes('Nocturne') || kind.includes('dusk') || kind.includes('halo') || kind.includes('Relic'))
+        ? 'rgba(255,255,255,0.025)' : 'rgba(40,35,30,0.022)';
+      for (let i = 0; i < 600; i++) {
+        ctx.fillRect(Math.random() * w, Math.random() * h, 1.2, 1.2);
+      }
+
+      const softWash = (x, y, r, color) => {
+        const g = ctx.createRadialGradient(x, y, r * 0.05, x, y, r);
+        g.addColorStop(0, color);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      };
+
+      const fineLine = (pts, color = 'rgba(45,42,38,0.55)', lw = 1.2) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lw;
+        ctx.beginPath();
+        pts.forEach((p, i) => i === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]));
+        ctx.stroke();
+      };
+
+      if (kind === 'avatar') {
+        softWash(w * 0.52, h * 0.48, w * 0.45, 'rgba(182,162,158,0.28)');
+        softWash(w * 0.4, h * 0.6, w * 0.35, 'rgba(140,148,160,0.2)');
+        ctx.strokeStyle = 'rgba(38,35,33,0.65)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(w * 0.5, h * 0.44, w * 0.2, 0.2, Math.PI * 1.85);
+        ctx.stroke();
+        // Delicate windswept hair strands
+        for (let i = 0; i < 14; i++) {
+          ctx.beginPath();
+          ctx.moveTo(w * (0.36 + i * 0.02), h * 0.28);
+          ctx.quadraticCurveTo(w * (0.22 + i * 0.03), h * 0.52, w * (0.32 + i * 0.035), h * 0.85);
+          ctx.strokeStyle = `rgba(40,36,34,${0.2 + (i % 3) * 0.12})`;
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+        }
+      } else if (kind === 'portraitWash') {
+        softWash(w * 0.48, h * 0.42, w * 0.42, 'rgba(205,172,166,0.34)');
+        softWash(w * 0.55, h * 0.62, w * 0.38, 'rgba(155,165,175,0.22)');
+        // Delicate oval face & neck linework
+        ctx.strokeStyle = 'rgba(42,38,35,0.62)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(w * 0.5, h * 0.42, w * 0.16, h * 0.16, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        // Flowing ink hair
+        for (let i = 0; i < 24; i++) {
+          ctx.beginPath();
+          ctx.moveTo(w * (0.34 + i * 0.014), h * 0.26);
+          ctx.bezierCurveTo(w * (0.24 + i * 0.02), h * 0.45, w * (0.68 - i * 0.012), h * 0.62, w * (0.32 + i * 0.018), h * 0.82);
+          ctx.strokeStyle = `rgba(38,35,34,${0.14 + (i % 4) * 0.07})`;
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+        }
+      } else if (kind === 'angelSketch') {
+        softWash(w * 0.5, h * 0.45, w * 0.44, 'rgba(225,198,190,0.32)');
+        softWash(w * 0.5, h * 0.52, w * 0.25, 'rgba(198,132,128,0.18)');
+        // Delicate feathered wing arcs
+        for (let side of [-1, 1]) {
+          for (let i = 0; i < 12; i++) {
+            ctx.beginPath();
+            ctx.moveTo(w * 0.5, h * 0.46);
+            ctx.quadraticCurveTo(w * (0.5 + side * (0.22 + i * 0.015)), h * (0.22 + i * 0.025), w * (0.5 + side * (0.36 - i * 0.01)), h * (0.42 + i * 0.032));
+            ctx.strokeStyle = `rgba(115,96,92,${0.25 + (i % 3) * 0.1})`;
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
+          }
+        }
+        // Subtle halo circle
+        ctx.strokeStyle = 'rgba(160,130,120,0.45)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.ellipse(w * 0.5, h * 0.24, w * 0.11, h * 0.025, -0.08, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (kind === 'handsInk') {
+        softWash(w * 0.38, h * 0.52, w * 0.26, 'rgba(195,175,168,0.22)');
+        softWash(w * 0.62, h * 0.52, w * 0.26, 'rgba(175,180,185,0.2)');
+        // Two delicate open hands in fine pencil
+        for (let sx of [0.36, 0.64]) {
+          for (let f = -2; f <= 2; f++) {
+            fineLine([
+              [w * sx, h * 0.78],
+              [w * (sx + f * 0.028), h * 0.52],
+              [w * (sx + f * 0.036), h * (0.30 + Math.abs(f) * 0.035)]
+            ], 'rgba(42,38,36,0.58)', 1.3);
+          }
+          // Wrist ribbon lines
+          fineLine([[w * (sx - 0.06), h * 0.74], [w * (sx + 0.06), h * 0.72]], 'rgba(120,65,65,0.45)', 1.2);
+          fineLine([[w * (sx - 0.05), h * 0.77], [w * (sx + 0.05), h * 0.79]], 'rgba(42,38,36,0.35)', 1);
+        }
+      } else if (kind === 'botanicalRose') {
+        softWash(w * 0.52, h * 0.44, w * 0.36, 'rgba(214,162,165,0.35)');
+        softWash(w * 0.44, h * 0.62, w * 0.3, 'rgba(168,182,165,0.28)');
+        // Botanical stem and delicate petals
+        ctx.strokeStyle = 'rgba(65,60,55,0.55)';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.48, h * 0.86);
+        ctx.quadraticCurveTo(w * 0.54, h * 0.56, w * 0.5, h * 0.32);
+        ctx.stroke();
+        for (let a = 0; a < 7; a++) {
+          const ang = (a / 7) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.ellipse(w * 0.5 + Math.cos(ang) * 42, h * 0.36 + Math.sin(ang) * 38, 48, 22, ang, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(120,82,85,0.4)';
+          ctx.stroke();
+        }
+      } else if (kind === 'charcoalNocturne' || kind === 'duskPortrait') {
+        softWash(w * 0.5, h * 0.42, w * 0.42, kind === 'duskPortrait' ? 'rgba(168,125,135,0.24)' : 'rgba(155,165,175,0.18)');
+        softWash(w * 0.5, h * 0.65, w * 0.32, 'rgba(190,150,140,0.12)');
+        // Pale portrait silhouette in dark charcoal
+        ctx.strokeStyle = 'rgba(232,228,220,0.42)';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.ellipse(w * 0.5, h * 0.42, w * 0.14, h * 0.15, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        for (let i = 0; i < 28; i++) {
+          ctx.beginPath();
+          ctx.moveTo(w * (0.32 + i * 0.013), h * 0.26);
+          ctx.quadraticCurveTo(w * (0.28 + i * 0.015), h * 0.58, w * (0.26 + i * 0.018), h * 0.84);
+          ctx.strokeStyle = `rgba(225,220,215,${0.06 + (i % 4) * 0.04})`;
+          ctx.stroke();
+        }
+      } else if (kind === 'porcelainWing' || kind === 'haloStudy' || kind === 'silhouettedRelic') {
+        const isDark = kind !== 'porcelainWing';
+        softWash(w * 0.5, h * 0.5, w * 0.42, isDark ? 'rgba(195,185,175,0.14)' : 'rgba(165,155,150,0.22)');
+        ctx.strokeStyle = isDark ? 'rgba(235,230,222,0.45)' : 'rgba(48,44,40,0.45)';
+        ctx.lineWidth = 1.2;
+        for (let r = 0.14; r <= 0.34; r += 0.05) {
+          ctx.beginPath();
+          ctx.ellipse(w * 0.5, h * 0.5, w * r, h * (r * 0.72), r * 2.2, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        // Fine crosshairs
+        fineLine([[w * 0.5, h * 0.18], [w * 0.5, h * 0.82]], isDark ? 'rgba(235,230,222,0.15)' : 'rgba(48,44,40,0.15)', 0.8);
+      } else {
+        // Ink figure / watercolor mist / ribbon sketch
+        softWash(w * 0.44, h * 0.44, w * 0.4, 'rgba(168,180,198,0.28)');
+        softWash(w * 0.6, h * 0.58, w * 0.36, 'rgba(208,175,182,0.26)');
+        for (let i = 0; i < 16; i++) {
+          ctx.beginPath();
+          ctx.moveTo(w * 0.25, h * (0.2 + i * 0.04));
+          ctx.bezierCurveTo(w * 0.45, h * (0.1 + i * 0.05), w * 0.55, h * (0.85 - i * 0.03), w * 0.78, h * (0.3 + i * 0.03));
+          ctx.strokeStyle = `rgba(55,50,48,${0.12 + (i % 3) * 0.08})`;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+      return c.toDataURL('image/jpeg', 0.9);
+    }
+
+    // In-memory cache so demo artworks never bloat cloud database saves
+    const demoArtCache = new Map();
+    function getDemoArt(kind, w = 720, h = 920) {
+      const key = `${kind}_${w}_${h}`;
+      if (!demoArtCache.has(key)) {
+        demoArtCache.set(key, createDelicateArt(kind, w, h));
+      }
+      return demoArtCache.get(key);
+    }
+
+    function getAvatarUrl() {
+      return state.profile.avatarUrl || getDemoArt('avatar', 240, 240);
+    }
+
+    // =========================================================================
+    // 3. DEFAULT PORTFOLIO STATE (12 DELICATE WORKS + 3 3D + 1 MOTION)
+    // =========================================================================
+    function createDefaultState() {
+      return {
+        profile: {
+          name: 'Laura Lai',
+          subtitle: 'concept & 3d artist · napoli',
+          bio: 'Character design, delicate ink & wash studies, and sculpted 3D forms. Exploring quiet silhouettes, porcelain textures, and melancholic worlds.',
+          available: true,
+          availableText: 'available for work',
+          email: 'lauralaiart@gmail.com',
+          instagram: 'https://instagram.com/laura_lai__',
+          artstation: 'https://www.artstation.com/laura_lai',
+          avatarUrl: null,
+          resumeBlobId: null,
+          resumeUrl: null,
+          resumeMime: null,
+          resumeFileName: null,
+          cv: {
+            experience: 'Freelance Concept & Character Artist (2023 – Present)\nDeveloping character sheets, painterly portraits, and 3D sculpted busts for indie games and editorial projects.\n\nJunior Concept Artist — Studio Lume, Napoli (2021 – 2023)\nPre-production sketches, costume explorations, and turnarounds.',
+            skills: 'Procreate · Photoshop · Blender · ZBrush · Substance 3D · Traditional Ink & Watercolor'
+          }
+        },
+        tabs: [
+          { id: 'all', name: 'All Works', type: 'gallery', system: true },
+          { id: 'concept', name: 'Concept Art', type: 'gallery' },
+          { id: '3d', name: '3D & Models', type: 'gallery' },
+          { id: 'sketches', name: 'Sketches', type: 'gallery' },
+          { id: 'resume', name: 'Resume', type: 'resume' }
+        ],
+        appearance: {
+          palette: 'paper',
+          bg: '#F8F7F4',
+          frame: '#F0EEE9',
+          border: '#E2DFD8',
+          ink: '#232220',
+          muted: '#78746D',
+          fontMood: 'sans', // 'sans' | 'serif' | 'mixed'
+          headerStyle: 'compact', // 'compact' | 'centered'
+          layout: 'masonry', // 'masonry' | 'uniform'
+          allowVisitorLayoutSwitch: true,
+          columns: 3,
+          gap: 22,
+          radius: 0,
+          uniformAspect: '4/5',
+          showCaptions: false
+        },
+        watermark: {
+          enabled: true,
+          text: '© laura lai',
+          opacity: 0.25,
+          placement: 'bottom-right' // 'bottom-right' | 'center' | 'tiled'
+        },
+        works: [
+          {
+            id: 'w-1',
+            title: 'Quiet Portrait — Wash Study',
+            year: '2026',
+            description: 'Soft watercolor and pencil character portrait exploring pale warmth and windswept ink lines.',
+            tabs: ['concept', 'sketches'],
+            span: '1',
+            framing: 'natural',
+            published: true,
+            coverDemo: { kind: 'portraitWash', w: 720, h: 960 },
+            assets: [
+              { id: 'a1', type: 'image', demo: { kind: 'portraitWash', w: 960, h: 1280 }, caption: 'Final wash & pencil study' },
+              { id: 'a1b', type: 'image', demo: { kind: 'ribbonSketch', w: 960, h: 720 }, caption: 'Initial value & line exploration' }
+            ]
+          },
+          {
+            id: 'w-2',
+            title: 'Porcelain Wing Study',
+            year: '2026',
+            description: 'Delicate sculpted 3D wing fragment. Inspect in clay, matcap, or wireframe below.',
+            tabs: ['3d', 'concept'],
+            span: '1',
+            framing: 'natural',
+            published: true,
+            coverDemo: { kind: 'porcelainWing', w: 760, h: 760 },
+            assets: [
+              { id: 'a2', type: '3d', proceduralModel: 'wing', caption: 'Interactive 3D Porcelain Wing — drag to orbit' },
+              { id: 'a2b', type: 'image', demo: { kind: 'porcelainWing', w: 900, h: 900 }, caption: 'Soft studio render' }
+            ]
+          },
+          {
+            id: 'w-3',
+            title: 'Feathered Sketch — Angelus',
+            year: '2026',
+            description: 'Fine pencil and diluted crimson wash study on warm cotton paper.',
+            tabs: ['sketches', 'concept'],
+            span: '1',
+            framing: 'natural',
+            published: true,
+            coverDemo: { kind: 'angelSketch', w: 720, h: 1020 },
+            assets: [
+              { id: 'a3', type: 'image', demo: { kind: 'angelSketch', w: 960, h: 1340 }, caption: 'Pencil & pale wash' }
+            ]
+          },
+          {
+            id: 'w-4',
+            title: 'Hands & Ribbon — Ink Study',
+            year: '2025',
+            description: 'Gesture and anatomical ink study with delicate red thread accents.',
+            tabs: ['sketches'],
+            span: '2',
+            framing: 'natural',
+            published: true,
+            coverDemo: { kind: 'handsInk', w: 1080, h: 680 },
+            assets: [
+              { id: 'a4', type: 'image', demo: { kind: 'handsInk', w: 1280, h: 800 }, caption: 'Ink on smooth bristol' }
+            ]
+          },
+          {
+            id: 'w-5',
+            title: 'Nocturne Portrait',
+            year: '2026',
+            description: 'Moody painterly charcoal study focusing on soft rim light and melancholic gaze.',
+            tabs: ['concept'],
+            span: '1',
+            framing: 'natural',
+            published: true,
+            coverDemo: { kind: 'charcoalNocturne', w: 720, h: 940 },
+            assets: [
+              { id: 'a5', type: 'image', demo: { kind: 'charcoalNocturne', w: 960, h: 1250 }, caption: 'Digital charcoal & oil brush' }
+            ]
+          },
+          {
+            id: 'w-6',
+            title: 'Halo Fragment (3D)',
+            year: '2026',
+            description: 'Sculpted ceremonial halo rings with organic porcelain core. Interactive 3D turnaround.',
+            tabs: ['3d'],
+            span: '1',
+            framing: 'natural',
+            published: true,
+            coverDemo: { kind: 'haloStudy', w: 760, h: 880 },
+            assets: [
+              { id: 'a6', type: '3d', proceduralModel: 'halo', caption: 'Interactive 3D Halo Fragment' }
+            ]
+          },
+          {
+            id: 'w-7',
+            title: 'Botanical Rose & Ash',
+            year: '2025',
+            description: 'Pale botanical wash study exploring muted rose and sage pigments.',
+            tabs: ['sketches', 'concept'],
+            span: '1',
+            framing: 'natural',
+            published: true,
+            coverDemo: { kind: 'botanicalRose', w: 720, h: 880 },
+            assets: [
+              { id: 'a7', type: 'image', demo: { kind: 'botanicalRose', w: 900, h: 1100 }, caption: 'Watercolor wash' }
+            ]
+          },
+          {
+            id: 'w-8',
+            title: 'Silhouetted Relic (3D)',
+            year: '2026',
+            description: 'Delicate sculpted vessel form designed for an atmospheric exploration game.',
+            tabs: ['3d'],
+            span: '1',
+            framing: 'natural',
+            published: true,
+            coverDemo: { kind: 'silhouettedRelic', w: 740, h: 920 },
+            assets: [
+              { id: 'a8', type: '3d', proceduralModel: 'relic', caption: 'Interactive 3D Relic — try clay & matcap' }
+            ]
+          },
+          {
+            id: 'w-9',
+            title: 'Mist & Water — Atmosphere Study',
+            year: '2025',
+            description: 'Quiet color script exploring pale blue-grey mist and soft horizon gradients.',
+            tabs: ['concept'],
+            span: '1',
+            framing: 'natural',
+            published: true,
+            coverDemo: { kind: 'watercolorMist', w: 860, h: 640 },
+            assets: [
+              { id: 'a9', type: 'image', demo: { kind: 'watercolorMist', w: 1100, h: 820 }, caption: 'Color key study' }
+            ]
+          },
+          {
+            id: 'w-10',
+            title: 'Dusk Character Study',
+            year: '2026',
+            description: 'Painterly portrait study in muted plum and charcoal tones.',
+            tabs: ['concept'],
+            span: '1',
+            framing: 'natural',
+            published: true,
+            coverDemo: { kind: 'duskPortrait', w: 720, h: 960 },
+            assets: [
+              { id: 'a10', type: 'image', demo: { kind: 'duskPortrait', w: 920, h: 1220 }, caption: 'Evening light study' }
+            ]
+          },
+          {
+            id: 'w-11',
+            title: 'Ink & Movement — Line Study',
+            year: '2025',
+            description: 'Fluid gesture lines drawn directly in Procreate on iPad.',
+            tabs: ['sketches'],
+            span: '1',
+            framing: 'natural',
+            published: true,
+            coverDemo: { kind: 'inkFigure', w: 760, h: 820 },
+            assets: [
+              { id: 'a11', type: 'image', demo: { kind: 'inkFigure', w: 960, h: 1040 }, caption: 'Procreate ink study' }
+            ]
+          },
+          {
+            id: 'w-12',
+            title: 'Process Timelapse & Motion Study',
+            year: '2026',
+            description: 'Short process breakdown and atmospheric motion study embedded via YouTube.',
+            tabs: ['concept', '3d'],
+            span: '1',
+            framing: 'natural',
+            published: true,
+            coverDemo: { kind: 'ribbonSketch', w: 840, h: 620 },
+            assets: [
+              { id: 'a12', type: 'youtube', youtubeId: 'LXb3EKWsInQ', caption: 'Process & atmosphere motion reel' }
+            ]
+          }
+        ]
+      };
+    }
+
+    // =========================================================================
+    // 4. STATE, FIREBASE & PERSISTENCE
+    // =========================================================================
+    let state = createDefaultState();
+    let activeTabId = 'all';
+    let isStudioOpen = false;
+    let isStudioUnlocked = false;
+    let authMode = 'signin';
+    let currentLightboxIdx = 0;
+    let currentLightboxList = [];
+    let editingWorkId = null;
+    let editorAssets = [];
+    let active3DCleanups = [];
+    let draggedWorkId = null;
+
+    let fbAuth = null, fbDb = null, fbUser = null;
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'laura-lai-portfolio';
+
+    const GAP_STOPS = [4, 12, 22, 32, 44];
+    const RAD_STOPS = [0, 2, 4, 8];
+    const WM_OP_STOPS = [0.15, 0.25, 0.40, 0.60];
+
+    const PALETTES = {
+      paper:    { bg: '#F8F7F4', frame: '#F0EEE9', border: '#E2DFD8', ink: '#232220', muted: '#78746D' },
+      charcoal: { bg: '#1B1B1D', frame: '#242427', border: '#35353A', ink: '#EAE8E3', muted: '#9B9891' },
+      mist:     { bg: '#F3F5F6', frame: '#E9EDEF', border: '#D7DEE2', ink: '#262B2E', muted: '#747E84' },
+      vellum:   { bg: '#F4EFEA', frame: '#EAE3DC', border: '#DCD3C9', ink: '#2B2522', muted: '#7C726B' },
+      dusk:     { bg: '#201E22', frame: '#29262C', border: '#3A363E', ink: '#EAE5E3', muted: '#9E9699' }
+    };
+
+    function isAuthorizedOwner(user) {
+      if (!user) return false;
+      if (!isLiveWebConfigured) return true;
+      const owner = (WEB_CONFIG.ownerEmail || '').trim().toLowerCase();
+      if (!owner) return Boolean(user.email);
+      return (user.email || '').trim().toLowerCase() === owner;
+    }
+
+    function updateCloudStatusUI() {
+      const el = document.getElementById('st-cloud-status');
+      if (!el) return;
+      const dbText = fbDb ? (isLiveWebConfigured ? 'live cloud (firebase)' : 'preview cloud') : 'local browser';
+      const mediaText = isMediaCloudConfigured ? `live cloud (${WEB_CONFIG.cloudinary.cloudName})` : 'local browser';
+      el.innerHTML = `
+        <div>database: ${dbText}</div>
+        <div>media hosting: ${mediaText}</div>
+        ${fbUser?.email ? `<div>signed in: ${fbUser.email}</div>` : ''}
+      `;
+    }
+
+    async function initCloudSync() {
+      try {
+        let fbConfig = null;
+        if (isLiveWebConfigured) {
+          fbConfig = WEB_CONFIG.firebase;
+        } else if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          fbConfig = JSON.parse(__firebase_config);
+        }
+        if (!fbConfig) {
+          updateCloudStatusUI();
+          return;
+        }
+
+        const app = initializeApp(fbConfig);
+        fbAuth = getAuth(app);
+        fbDb = getFirestore(app);
+
+        if (isLiveWebConfigured) {
+          // Hide local-only mode on the public live site so Studio requires real login
+          document.getElementById('auth-local-section')?.classList.add('hidden');
+          document.getElementById('auth-live-hint')?.classList.remove('hidden');
+          document.getElementById('auth-form-wrap')?.classList.remove('border-t', 'pt-5');
+
+          onAuthStateChanged(fbAuth, (user) => {
+            if (user && isAuthorizedOwner(user)) {
+              fbUser = user;
+              isStudioUnlocked = true;
+              document.getElementById('studio-sync-label').textContent = 'cloud';
+            } else {
+              fbUser = null;
+              isStudioUnlocked = false;
+              document.getElementById('studio-sync-label').textContent = 'signed out';
+            }
+            updateCloudStatusUI();
+          });
+        } else {
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            fbUser = (await signInWithCustomToken(fbAuth, __initial_auth_token)).user;
+          } else {
+            fbUser = (await signInAnonymously(fbAuth)).user;
+          }
+        }
+
+        // Load published portfolio state for all visitors
+        const ref = doc(fbDb, 'artifacts', appId, 'public', 'data', 'portfolio', 'main');
+        const snap = await getDoc(ref);
+        if (snap.exists() && snap.data()?.works) {
+          state = {
+            ...state,
+            ...snap.data(),
+            profile: { ...state.profile, ...(snap.data().profile || {}) },
+            appearance: { ...state.appearance, ...(snap.data().appearance || {}) },
+            watermark: { ...state.watermark, ...(snap.data().watermark || {}) }
+          };
+          renderAll();
+        }
+        updateCloudStatusUI();
+      } catch (e) {
+        updateCloudStatusUI();
+      }
+    }
+
+    async function saveAll() {
+      await LocalDB.saveState(state);
+      if (fbDb && fbUser && isAuthorizedOwner(fbUser)) {
+        try {
+          document.getElementById('studio-sync-label').textContent = 'saving...';
+          const ref = doc(fbDb, 'artifacts', appId, 'public', 'data', 'portfolio', 'main');
+          await setDoc(ref, state);
+          document.getElementById('studio-sync-label').textContent = 'synced';
+        } catch (e) {
+          document.getElementById('studio-sync-label').textContent = 'sync error';
+          notify('Could not sync to cloud — check Firebase login & rules');
+        }
+      }
+    }
+
+    // =========================================================================
+    // 4B. CLOUDINARY DIRECT MEDIA UPLOAD (IMAGES, GIFS, VIDEOS, 3D MODELS, PDF)
+    // =========================================================================
+    async function compressLargeImageIfNeeded(file) {
+      // Keep Procreate iPad exports under Cloudinary's 10MB free image limit
+      if (!file.type.startsWith('image/') || file.type === 'image/gif' || file.size <= 9 * 1024 * 1024) {
+        return file;
+      }
+      return new Promise((resolve) => {
+        const img = new Image();
+        const tmpUrl = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(tmpUrl);
+          const maxDim = 2800;
+          let { naturalWidth: w, naturalHeight: h } = img;
+          if (w > maxDim || h > maxDim) {
+            const scale = maxDim / Math.max(w, h);
+            w = Math.round(w * scale);
+            h = Math.round(h * scale);
+          }
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          c.toBlob((blob) => {
+            resolve(blob ? new File([blob], file.name.replace(/\.[^/.]+$/, '.jpg'), { type: 'image/jpeg' }) : file);
+          }, 'image/jpeg', 0.92);
+        };
+        img.onerror = () => { URL.revokeObjectURL(tmpUrl); resolve(file); };
+        img.src = tmpUrl;
+      });
+    }
+
+    async function uploadToCloudinary(file, resourceType = 'image') {
+      if (!isMediaCloudConfigured) return null;
+      const readyFile = resourceType === 'image' ? await compressLargeImageIfNeeded(file) : file;
+      const form = new FormData();
+      form.append('file', readyFile);
+      form.append('upload_preset', WEB_CONFIG.cloudinary.uploadPreset);
+      const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(WEB_CONFIG.cloudinary.cloudName)}/${resourceType}/upload`;
+      const res = await fetch(endpoint, { method: 'POST', body: form });
+      if (!res.ok) throw new Error('Cloud media upload failed');
+      const data = await res.json();
+      return data.secure_url || null;
+    }
+
+    let toastTimer = null;
+    function notify(msg) {
+      const el = document.getElementById('status-toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('opacity-0'), 2800);
+    }
+
+    // =========================================================================
+    // 5. APPEARANCE & THEME APPLICATION
+    // =========================================================================
+    function applyAppearance() {
+      const a = state.appearance;
+      const root = document.documentElement;
+      root.style.setProperty('--bg', a.bg);
+      root.style.setProperty('--frame', a.frame);
+      root.style.setProperty('--border', a.border);
+      root.style.setProperty('--ink', a.ink);
+      root.style.setProperty('--muted', a.muted);
+      root.style.setProperty('--grid-cols', a.columns);
+      root.style.setProperty('--grid-gap', `${a.gap}px`);
+      root.style.setProperty('--card-radius', `${a.radius}px`);
+
+      if (a.fontMood === 'serif') {
+        root.style.setProperty('--font-heading', "'Cormorant Garamond', Georgia, serif");
+        root.style.setProperty('--font-body', "'Cormorant Garamond', Georgia, serif");
+      } else if (a.fontMood === 'mixed') {
+        root.style.setProperty('--font-heading', "'Cormorant Garamond', Georgia, serif");
+        root.style.setProperty('--font-body', "'Inter', -apple-system, sans-serif");
+      } else {
+        root.style.setProperty('--font-heading', "'Inter', -apple-system, sans-serif");
+        root.style.setProperty('--font-body', "'Inter', -apple-system, sans-serif");
+      }
+
+      // Moon / Sun icon state
+      const isDark = a.palette === 'charcoal' || a.palette === 'dusk';
+      document.getElementById('icon-moon').classList.toggle('hidden', isDark);
+      document.getElementById('icon-sun').classList.toggle('hidden', !isDark);
+
+      // Header style
+      document.getElementById('header-compact').classList.toggle('hidden', a.headerStyle === 'centered');
+      document.getElementById('header-centered').classList.toggle('hidden', a.headerStyle !== 'centered');
+
+      // Layout switcher visibility & active underline
+      document.getElementById('public-layout-switch').classList.toggle('hidden', !a.allowVisitorLayoutSwitch);
+      document.getElementById('switch-masonry').classList.toggle('active', a.layout === 'masonry');
+      document.getElementById('switch-grid').classList.toggle('active', a.layout === 'uniform');
+
+      // Sync Studio Appearance inputs
+      document.getElementById('ap-bg').value = a.bg;
+      document.getElementById('ap-ink').value = a.ink;
+      document.getElementById('ap-muted').value = a.muted;
+      document.getElementById('ap-allow-switch').checked = a.allowVisitorLayoutSwitch;
+      document.getElementById('ap-cols').value = a.columns;
+      document.getElementById('ap-cols-val').textContent = a.columns;
+      const gIdx = Math.max(0, GAP_STOPS.indexOf(a.gap));
+      document.getElementById('ap-gap-idx').value = gIdx;
+      document.getElementById('ap-gap-val').textContent = `${a.gap}px`;
+      const rIdx = Math.max(0, RAD_STOPS.indexOf(a.radius));
+      document.getElementById('ap-rad-idx').value = rIdx;
+      document.getElementById('ap-rad-val').textContent = `${a.radius}px`;
+      document.getElementById('ap-captions').checked = a.showCaptions;
+
+      document.querySelectorAll('.fm-btn').forEach(b => b.classList.toggle('active', b.dataset.fm === a.fontMood));
+      document.querySelectorAll('.hs-btn').forEach(b => b.classList.toggle('active', b.dataset.hs === a.headerStyle));
+      document.querySelectorAll('.ua-btn').forEach(b => b.classList.toggle('active', b.dataset.ua === a.uniformAspect));
+
+      // Watermark controls
+      const w = state.watermark;
+      document.getElementById('wm-enabled').checked = w.enabled;
+      document.getElementById('wm-text').value = w.text;
+      const wIdx = Math.max(0, WM_OP_STOPS.indexOf(w.opacity));
+      document.getElementById('wm-op-idx').value = wIdx;
+      document.getElementById('wm-op-val').textContent = `${Math.round(w.opacity * 100)}%`;
+      document.querySelectorAll('.wp-btn').forEach(b => b.classList.toggle('active', b.dataset.wp === w.placement));
+    }
+
+    window.toggleLightDark = function() {
+      const next = (state.appearance.palette === 'charcoal' || state.appearance.palette === 'dusk') ? 'paper' : 'charcoal';
+      applyPalette(next);
+    };
+
+    window.applyPalette = function(key) {
+      const p = PALETTES[key];
+      if (!p) return;
+      state.appearance.palette = key;
+      Object.assign(state.appearance, p);
+      applyAppearance();
+      saveAll();
+    };
+
+    window.updateAppearance = function(key, val) {
+      state.appearance[key] = val;
+      applyAppearance();
+      if (['columns', 'gap', 'uniformAspect', 'showCaptions', 'layout'].includes(key)) {
+        renderGallery();
+      }
+      saveAll();
+    };
+
+    window.updateGapByIndex = (i) => updateAppearance('gap', GAP_STOPS[i] ?? 22);
+    window.updateRadiusByIndex = (i) => updateAppearance('radius', RAD_STOPS[i] ?? 0);
+    window.updateWatermark = function(key, val) {
+      state.watermark[key] = val;
+      applyAppearance();
+      saveAll();
+    };
+    window.updateWmOpacityByIndex = (i) => updateWatermark('opacity', WM_OP_STOPS[i] ?? 0.25);
+
+    window.setPublicLayout = function(mode) {
+      state.appearance.layout = mode;
+      applyAppearance();
+      renderGallery();
+      saveAll();
+    };
+
+    // =========================================================================
+    // 6. PROFILE, TABS, GALLERY & RESUME RENDERING
+    // =========================================================================
+    function renderProfile() {
+      const p = state.profile;
+      document.getElementById('profile-avatar-wrap').innerHTML = `<img src="${getAvatarUrl()}" alt="${p.name}" class="w-full h-full object-cover" />`;
+      document.getElementById('prof-name').textContent = p.name;
+      document.getElementById('prof-subtitle').textContent = p.subtitle;
+      document.getElementById('prof-bio').textContent = p.bio;
+      document.getElementById('prof-avail-wrap').classList.toggle('hidden', !p.available);
+      document.getElementById('prof-avail-text').textContent = p.availableText || 'available for work';
+
+      document.getElementById('prof-name-centered').textContent = p.name;
+      document.getElementById('prof-subtitle-centered').textContent = p.subtitle;
+      document.getElementById('prof-bio-centered').textContent = p.bio;
+      document.getElementById('footer-copy').textContent = `© ${new Date().getFullYear()} ${p.name}`;
+
+      const links = [];
+      if (p.email) links.push(`<a href="mailto:${p.email}" class="hover:text-ink transition-colors">${p.email}</a>`);
+      if (p.instagram) links.push(`<a href="${p.instagram}" target="_blank" rel="noopener" class="hover:text-ink transition-colors">instagram</a>`);
+      if (p.artstation) links.push(`<a href="${p.artstation}" target="_blank" rel="noopener" class="hover:text-ink transition-colors">artstation</a>`);
+      const linksHtml = links.join('<span class="opacity-40 select-none">·</span>');
+      document.getElementById('prof-links').innerHTML = linksHtml;
+      document.getElementById('prof-links-centered').innerHTML = linksHtml;
+      document.getElementById('footer-links').innerHTML = linksHtml;
+    }
+
+    function renderTabs() {
+      const bar = document.getElementById('tabs-bar');
+      const visibleTabs = state.tabs.filter(t => t.visible !== false);
+      if (!visibleTabs.some(t => t.id === activeTabId) && visibleTabs.length > 0) {
+        activeTabId = visibleTabs[0].id;
+      }
+      bar.innerHTML = visibleTabs.map((t, idx) => `
+        ${idx > 0 ? '<span class="text-muted opacity-40 select-none">·</span>' : ''}
+        <button onclick="selectTab('${t.id}')" class="quiet-link whitespace-nowrap ${t.id === activeTabId ? 'active' : ''}">
+          ${t.name}
+        </button>
+      `).join('');
+    }
+
+    window.selectTab = function(id) {
+      activeTabId = id;
+      renderTabs();
+      const tab = state.tabs.find(t => t.id === id) || state.tabs[0];
+      if (!tab) return;
+
+      // Apply tab's default layout if specified
+      if (tab.type === 'gallery' && tab.defaultLayout && tab.defaultLayout !== state.appearance.layout) {
+        state.appearance.layout = tab.defaultLayout;
+        applyAppearance();
+      }
+
+      document.getElementById('gallery-view').classList.toggle('hidden', tab.type !== 'gallery');
+      document.getElementById('resume-view').classList.toggle('hidden', tab.type !== 'resume');
+      document.getElementById('note-view').classList.toggle('hidden', tab.type !== 'note');
+      document.getElementById('public-layout-switch').classList.toggle('hidden', tab.type !== 'gallery' || !state.appearance.allowVisitorLayoutSwitch);
+
+      if (tab.type === 'gallery') {
+        const descEl = document.getElementById('gallery-tab-desc');
+        if (tab.content && tab.content.trim()) {
+          descEl.textContent = tab.content.trim();
+          descEl.classList.remove('hidden');
+        } else {
+          descEl.classList.add('hidden');
+        }
+        renderGallery();
+      } else if (tab.type === 'resume') {
+        renderResume(tab.name);
+      } else if (tab.type === 'note') {
+        document.getElementById('note-heading').textContent = tab.name;
+        document.getElementById('note-body').textContent = tab.content || 'Edit this page in Creator Studio → Tabs & Profile.';
+      }
+    };
+
+    // Masonry CSS Grid row-span calculator
+    function resizeMasonryCard(article) {
+      if (state.appearance.layout !== 'masonry') {
+        article.style.gridRowEnd = '';
+        return;
+      }
+      const inner = article.querySelector('.art-inner');
+      if (!inner) return;
+      const h = inner.getBoundingClientRect().height;
+      if (h > 0) {
+        article.style.gridRowEnd = `span ${Math.ceil(h + state.appearance.gap)}`;
+      }
+    }
+
+    const masonryRO = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(entries => {
+          for (const entry of entries) {
+            const art = entry.target.closest('.art-item');
+            if (art) resizeMasonryCard(art);
+          }
+        })
+      : null;
+
+    window.addEventListener('resize', () => {
+      document.querySelectorAll('#gallery-container .art-item').forEach(resizeMasonryCard);
+    });
+
+    async function resolveUrl(item) {
+      if (item.blobId) {
+        const u = await LocalDB.getBlobUrl(item.blobId);
+        if (u) return u;
+      }
+      if (item.url) return item.url;
+      if (item.demo) return getDemoArt(item.demo.kind, item.demo.w, item.demo.h);
+      return item.coverUrl || '';
+    }
+
+    async function getWorkCoverUrl(w) {
+      if (w.coverBlobId) {
+        const u = await LocalDB.getBlobUrl(w.coverBlobId);
+        if (u) return u;
+      }
+      if (w.coverUrl) return w.coverUrl;
+      if (w.coverDemo) return getDemoArt(w.coverDemo.kind, w.coverDemo.w, w.coverDemo.h);
+      return getDemoArt('portraitWash', 720, 900);
+    }
+
+    async function renderGallery() {
+      const container = document.getElementById('gallery-container');
+      const empty = document.getElementById('gallery-empty');
+      const isMasonry = state.appearance.layout === 'masonry';
+      container.className = isMasonry ? 'gallery-masonry' : 'gallery-uniform';
+
+      const visibleWorks = state.works.filter(w => {
+        if (!w.published) return false;
+        if (activeTabId === 'all') return true;
+        return (w.tabs || []).includes(activeTabId);
+      });
+
+      if (visibleWorks.length === 0) {
+        container.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      container.innerHTML = '';
+
+      for (let i = 0; i < visibleWorks.length; i++) {
+        const w = visibleWorks[i];
+        const coverSrc = await getWorkCoverUrl(w);
+
+        const article = document.createElement('article');
+        const spanCls = isMasonry && w.span === '2' ? 'span-2' : (isMasonry && w.span === 'full' ? 'span-full' : '');
+        article.className = `art-item ${spanCls}`;
+
+        const has3D = w.assets?.some(a => a.type === '3d');
+        const hasVid = w.assets?.some(a => a.type === 'video' || a.type === 'youtube');
+        const multiCount = (w.assets?.length || 0) > 1 ? `+${w.assets.length - 1}` : '';
+        const mark = has3D ? '3d' : (hasVid ? 'video' : multiCount);
+
+        let aspectStyle = '';
+        let cropCls = '';
+        if (!isMasonry) {
+          aspectStyle = `aspect-ratio: ${state.appearance.uniformAspect};`;
+          cropCls = 'crop-mode';
+        } else if (w.framing && w.framing !== 'natural') {
+          const map = { portrait: '3/4', square: '1/1', landscape: '4/3' };
+          if (map[w.framing]) {
+            aspectStyle = `aspect-ratio: ${map[w.framing]};`;
+            cropCls = 'crop-mode';
+          }
+        }
+
+        article.innerHTML = `
+          <div class="art-inner">
+            <div class="art-frame ${cropCls}" style="${aspectStyle}" onclick="openLightboxById('${w.id}')">
+              <img src="${coverSrc}" alt="${w.title}" loading="lazy" />
+              ${mark ? `<span class="corner-mark">${mark}</span>` : ''}
+            </div>
+            ${state.appearance.showCaptions ? `
+              <div class="mt-2 flex items-baseline justify-between gap-2 text-[11px]">
+                <span class="text-ink truncate">${w.title}</span>
+                <span class="text-muted font-mono-quiet shrink-0">${w.year || ''}</span>
+              </div>
+            ` : ''}
+          </div>
+        `;
+
+        const img = article.querySelector('img');
+        if (img) img.addEventListener('load', () => resizeMasonryCard(article));
+        if (masonryRO) masonryRO.observe(article.querySelector('.art-inner'));
+        container.appendChild(article);
+        resizeMasonryCard(article);
+      }
+    }
+
+    async function renderResume(tabTitle) {
+      document.getElementById('resume-heading').textContent = tabTitle || 'Resume';
+      const frameWrap = document.getElementById('resume-pdf-frame-wrap');
+      const pagesEl = document.getElementById('resume-pdf-pages');
+      const metaEl = document.getElementById('resume-meta-info');
+      const openLink = document.getElementById('resume-open-link');
+
+      pagesEl.innerHTML = '';
+      metaEl.textContent = '';
+      openLink.classList.add('hidden');
+
+      const hasResume = Boolean(state.profile.resumeUrl || state.profile.resumeBlobId);
+      if (hasResume) {
+        const blob = state.profile.resumeBlobId ? await LocalDB.getBlob(state.profile.resumeBlobId) : null;
+        const url = state.profile.resumeUrl || (state.profile.resumeBlobId ? await LocalDB.getBlobUrl(state.profile.resumeBlobId) : null);
+        if (url) {
+          frameWrap.classList.remove('hidden');
+          openLink.href = url;
+          openLink.classList.remove('hidden');
+
+          const mime = blob?.type || state.profile.resumeMime || '';
+          const isImage = mime.startsWith('image/') || /\.(png|jpe?g|webp)$/i.test(state.profile.resumeFileName || url);
+          if (isImage) {
+            metaEl.textContent = state.profile.resumeFileName || 'resume image';
+            pagesEl.innerHTML = `<img src="${url}" alt="Resume" class="w-full h-auto border border-hairline bg-white block" />`;
+          } else if (typeof pdfjsLib !== 'undefined') {
+            try {
+              pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+              let pdf = null;
+              if (blob) {
+                pdf = await pdfjsLib.getDocument({ data: await blob.arrayBuffer() }).promise;
+              } else {
+                const res = await fetch(url);
+                pdf = await pdfjsLib.getDocument({ data: await res.arrayBuffer() }).promise;
+              }
+              metaEl.textContent = `${state.profile.resumeFileName || 'resume.pdf'} · ${pdf.numPages} ${pdf.numPages === 1 ? 'page' : 'pages'}`;
+
+              for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+                const page = await pdf.getPage(pageNum);
+                const viewport = page.getViewport({ scale: Math.min(window.devicePixelRatio || 1.5, 2) * 1.4 });
+                const canvas = document.createElement('canvas');
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                canvas.className = 'w-full h-auto border border-hairline bg-white block';
+                pagesEl.appendChild(canvas);
+                await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+              }
+            } catch (err) {
+              metaEl.textContent = state.profile.resumeFileName || 'resume.pdf';
+              pagesEl.innerHTML = `<iframe src="${url}" class="w-full h-[680px] border border-hairline bg-white"></iframe>`;
+            }
+          } else {
+            metaEl.textContent = state.profile.resumeFileName || 'resume.pdf';
+            pagesEl.innerHTML = `<iframe src="${url}" class="w-full h-[680px] border border-hairline bg-white"></iframe>`;
+          }
+        } else {
+          frameWrap.classList.add('hidden');
+        }
+      } else {
+        frameWrap.classList.add('hidden');
+      }
+
+      const p = state.profile;
+      document.getElementById('resume-text-cv').innerHTML = `
+        <div class="space-y-1">
+          <div class="text-xs uppercase tracking-[0.14em] text-muted">About</div>
+          <p>${p.bio}</p>
+        </div>
+        <div class="space-y-1.5">
+          <div class="text-xs uppercase tracking-[0.14em] text-muted">Experience</div>
+          <p class="whitespace-pre-line text-muted">${p.cv?.experience || ''}</p>
+        </div>
+        <div class="space-y-1">
+          <div class="text-xs uppercase tracking-[0.14em] text-muted">Tools &amp; Mediums</div>
+          <p class="text-muted">${p.cv?.skills || ''}</p>
+        </div>
+        <div class="space-y-1">
+          <div class="text-xs uppercase tracking-[0.14em] text-muted">Contact</div>
+          <p class="text-muted">${p.email || ''}</p>
+        </div>
+      `;
+    }
+
+    window.downloadResume = async function() {
+      const url = state.profile.resumeUrl || (state.profile.resumeBlobId ? await LocalDB.getBlobUrl(state.profile.resumeBlobId) : null);
+      if (url) {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = state.profile.resumeFileName || 'Laura_Lai_Resume.pdf';
+        if (state.profile.resumeUrl) a.target = '_blank';
+        a.click();
+        return;
+      }
+      notify('Upload your PDF resume inside Studio → Tabs & Profile to enable PDF download.');
+    };
+
+    // =========================================================================
+    // 7. WATERMARKED IMAGE DOWNLOAD & RIGHT-CLICK PROTECTION
+    // =========================================================================
+    window.downloadWatermarked = async function(imgUrl, name = 'artwork.png') {
+      try {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.src = imgUrl;
+        await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
+
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth || 960;
+        c.height = img.naturalHeight || 960;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+
+        const wm = state.watermark;
+        if (wm.enabled && wm.text) {
+          ctx.save();
+          ctx.globalAlpha = wm.opacity;
+          ctx.fillStyle = '#ffffff';
+          ctx.shadowColor = 'rgba(0,0,0,0.45)';
+          ctx.shadowBlur = 3;
+          const fs = Math.max(14, Math.round(c.width * 0.024));
+          ctx.font = `300 ${fs}px Inter, sans-serif`;
+
+          if (wm.placement === 'center') {
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(wm.text, c.width / 2, c.height / 2);
+          } else if (wm.placement === 'tiled') {
+            ctx.textAlign = 'center';
+            ctx.translate(c.width / 2, c.height / 2);
+            ctx.rotate(-Math.PI / 7);
+            const sx = Math.max(240, ctx.measureText(wm.text).width + 110);
+            const sy = fs * 5.5;
+            for (let y = -c.height; y < c.height; y += sy) {
+              for (let x = -c.width; x < c.width; x += sx) {
+                ctx.fillText(wm.text, x, y);
+              }
+            }
+          } else {
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText(wm.text, c.width - fs, c.height - fs);
+          }
+          ctx.restore();
+        }
+
+        const a = document.createElement('a');
+        a.download = name;
+        a.href = c.toDataURL('image/png');
+        a.click();
+        notify(wm.enabled ? 'Saved watermarked copy' : 'Image saved');
+      } catch (e) {
+        notify('Could not export image');
+      }
+    };
+
+    document.addEventListener('contextmenu', (e) => {
+      if (state.watermark.enabled && e.target.tagName === 'IMG' && e.target.src) {
+        e.preventDefault();
+        downloadWatermarked(e.target.src, 'laura_lai_preview.png');
+      }
+    });
+
+    // =========================================================================
+    // 8. INTERACTIVE 3D VIEWER (DELICATE SCULPTED FORMS + OBJ/GLB)
+    // =========================================================================
+    function createSoftMatcap() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(96, 86, 12, 128, 128, 128);
+      g.addColorStop(0, '#faf6f2');
+      g.addColorStop(0.45, '#cbbab4');
+      g.addColorStop(0.85, '#6e6360');
+      g.addColorStop(1, '#36302f');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 256);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function buildSculptedSample(kind) {
+      const group = new THREE.Group();
+      const porcelain = new THREE.MeshStandardMaterial({ color: 0xeae5df, roughness: 0.32, metalness: 0.08 });
+      const paleGold = new THREE.MeshStandardMaterial({ color: 0xc9b5a6, roughness: 0.35, metalness: 0.45 });
+
+      if (kind === 'wing') {
+        for (let i = 0; i < 9; i++) {
+          const feather = new THREE.Mesh(new THREE.ConeGeometry(0.16 - i * 0.01, 1.8 - i * 0.12, 16), porcelain);
+          feather.scale.set(0.35, 1, 1);
+          feather.position.set(-0.6 + i * 0.16, 0.2 - i * 0.08, Math.sin(i * 0.3) * 0.12);
+          feather.rotation.z = -0.35 - i * 0.11;
+          group.add(feather);
+        }
+      } else if (kind === 'halo') {
+        const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.72, 3), porcelain);
+        core.scale.set(0.85, 1.2, 0.85);
+        group.add(core);
+        const r1 = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.025, 16, 80), paleGold);
+        r1.rotation.x = Math.PI / 2.4;
+        group.add(r1);
+        const r2 = new THREE.Mesh(new THREE.TorusGeometry(1.62, 0.018, 16, 80), porcelain);
+        r2.rotation.y = Math.PI / 3;
+        r2.rotation.x = Math.PI / 4;
+        group.add(r2);
+      } else {
+        // Silhouetted Relic (delicate sculpted vessel)
+        const pts = [
+          new THREE.Vector2(0.0, -1.1),
+          new THREE.Vector2(0.45, -1.0),
+          new THREE.Vector2(0.75, -0.3),
+          new THREE.Vector2(0.55, 0.45),
+          new THREE.Vector2(0.28, 0.85),
+          new THREE.Vector2(0.42, 1.15)
+        ];
+        const vessel = new THREE.Mesh(new THREE.LatheGeometry(pts, 48), porcelain);
+        group.add(vessel);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.02, 16, 64), paleGold);
+        ring.rotation.x = Math.PI / 2.2;
+        group.add(ring);
+      }
+      return group;
+    }
+
+    function mount3D(container, asset) {
+      const id = 'v3d-' + Math.random().toString(36).slice(2, 8);
+      container.innerHTML = `
+        <div class="space-y-3">
+          <div id="${id}" class="viewer-3d-canvas w-full h-[400px] sm:h-[500px] border border-hairline bg-frame"></div>
+          <div class="flex flex-wrap items-center justify-between gap-3 text-[11px] font-mono-quiet text-muted border-b border-hairline pb-3">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button data-sh="shaded" class="quiet-link active">shaded</button>
+              <span class="opacity-30">·</span>
+              <button data-sh="clay" class="quiet-link">clay</button>
+              <span class="opacity-30">·</span>
+              <button data-sh="matcap" class="quiet-link">matcap</button>
+              <span class="opacity-30">·</span>
+              <button data-sh="normal" class="quiet-link">normal</button>
+              <span class="opacity-30">·</span>
+              <button data-sh="wireframe" class="quiet-link">wireframe</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button data-lt="soft" class="quiet-link active">soft</button>
+              <button data-lt="studio" class="quiet-link">studio</button>
+              <button data-lt="rim" class="quiet-link">rim</button>
+              <button data-lt="dusk" class="quiet-link">dusk</button>
+              <span class="opacity-30">|</span>
+              <button data-act="spin" class="quiet-link active">turntable</button>
+              <button data-act="reset" class="quiet-link">reset</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const wrap = document.getElementById(id);
+      if (typeof THREE === 'undefined') {
+        wrap.innerHTML = '<div class="w-full h-full flex items-center justify-center text-xs text-muted">3D viewer unavailable offline</div>';
+        return;
+      }
+
+      const scene = new THREE.Scene();
+      const bgHex = getComputedStyle(document.documentElement).getPropertyValue('--frame').trim() || '#F0EEE9';
+      scene.background = new THREE.Color(bgHex);
+
+      const camera = new THREE.PerspectiveCamera(42, wrap.clientWidth / wrap.clientHeight, 0.1, 1000);
+      camera.position.set(0, 0.8, 4.2);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      wrap.appendChild(renderer.domElement);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+
+      const ambient = new THREE.AmbientLight(0xffffff, 0.75);
+      const key = new THREE.DirectionalLight(0xfffaf5, 0.9);
+      key.position.set(4, 6, 5);
+      const rim = new THREE.DirectionalLight(0xd8cfc8, 0.45);
+      rim.position.set(-5, 2, -4);
+      scene.add(ambient, key, rim);
+
+      const root = new THREE.Group();
+      scene.add(root);
+
+      const origMats = new Map();
+      const clayMat = new THREE.MeshLambertMaterial({ color: 0xd9d4ce });
+      const matcapMat = new THREE.MeshMatcapMaterial({ matcap: createSoftMatcap() });
+      const normalMat = new THREE.MeshNormalMaterial();
+      let isWire = false;
+      let autoSpin = true;
+
+      function fit(obj) {
+        const box = new THREE.Box3().setFromObject(obj);
+        const sz = box.getSize(new THREE.Vector3());
+        const ctr = box.getCenter(new THREE.Vector3());
+        const sc = 2.4 / (Math.max(sz.x, sz.y, sz.z) || 1);
+        obj.scale.setScalar(sc);
+        obj.position.sub(ctr.multiplyScalar(sc));
+        obj.traverse(c => { if (c.isMesh) origMats.set(c.uuid, c.material); });
+      }
+
+      (async () => {
+        const modelUrl = asset.blobId ? await LocalDB.getBlobUrl(asset.blobId) : (asset.url || null);
+        if (modelUrl) {
+          const ext = (asset.fileName || modelUrl).split('?')[0].split('.').pop().toLowerCase();
+          if (ext === 'obj') {
+            new THREE.OBJLoader().load(modelUrl, (obj) => {
+              obj.traverse(c => { if (c.isMesh) c.material = new THREE.MeshStandardMaterial({ color: 0xe6e1db, roughness: 0.4 }); });
+              fit(obj); root.add(obj);
+            });
+          } else if (ext === 'glb' || ext === 'gltf') {
+            new THREE.GLTFLoader().load(modelUrl, (gltf) => { fit(gltf.scene); root.add(gltf.scene); });
+          }
+        } else {
+          const m = buildSculptedSample(asset.proceduralModel || 'wing');
+          fit(m); root.add(m);
+        }
+      })();
+
+      const parent = container.firstElementChild;
+      parent.querySelectorAll('[data-sh]').forEach(btn => {
+        btn.onclick = () => {
+          const mode = btn.dataset.sh;
+          if (mode === 'wireframe') {
+            isWire = !isWire;
+            btn.classList.toggle('active', isWire);
+            root.traverse(c => { if (c.isMesh && c.material) c.material.wireframe = isWire; });
+            return;
+          }
+          parent.querySelectorAll('[data-sh]').forEach(b => { if (b.dataset.sh !== 'wireframe') b.classList.remove('active'); });
+          btn.classList.add('active');
+          root.traverse(c => {
+            if (!c.isMesh) return;
+            if (mode === 'shaded') c.material = origMats.get(c.uuid) || c.material;
+            else if (mode === 'clay') c.material = clayMat;
+            else if (mode === 'matcap') c.material = matcapMat;
+            else if (mode === 'normal') c.material = normalMat;
+            c.material.wireframe = isWire;
+          });
+        };
+      });
+
+      parent.querySelectorAll('[data-lt]').forEach(btn => {
+        btn.onclick = () => {
+          parent.querySelectorAll('[data-lt]').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const l = btn.dataset.lt;
+          if (l === 'soft') { ambient.intensity = 0.75; key.intensity = 0.9; key.color.setHex(0xfffaf5); rim.intensity = 0.45; }
+          else if (l === 'studio') { ambient.intensity = 0.5; key.intensity = 1.3; key.color.setHex(0xffffff); rim.intensity = 0.6; }
+          else if (l === 'rim') { ambient.intensity = 0.2; key.intensity = 0.7; key.color.setHex(0xf5ebe0); rim.intensity = 1.5; }
+          else if (l === 'dusk') { ambient.intensity = 0.35; key.intensity = 1.1; key.color.setHex(0xe8c5c0); rim.intensity = 0.8; }
+        };
+      });
+
+      parent.querySelector('[data-act="spin"]').onclick = (e) => {
+        autoSpin = !autoSpin;
+        e.currentTarget.classList.toggle('active', autoSpin);
+      };
+      parent.querySelector('[data-act="reset"]').onclick = () => {
+        camera.position.set(0, 0.8, 4.2);
+        controls.target.set(0, 0, 0);
+        controls.update();
+      };
+
+      let raf = null;
+      const tick = () => {
+        raf = requestAnimationFrame(tick);
+        if (autoSpin) root.rotation.y += 0.005;
+        controls.update();
+        renderer.render(scene, camera);
+      };
+      tick();
+
+      const onRes = () => {
+        if (!wrap.clientWidth || !wrap.clientHeight) return;
+        camera.aspect = wrap.clientWidth / wrap.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+      };
+      window.addEventListener('resize', onRes);
+
+      active3DCleanups.push(() => {
+        cancelAnimationFrame(raf);
+        window.removeEventListener('resize', onRes);
+        renderer.dispose();
+      });
+    }
+
+    function cleanup3D() {
+      active3DCleanups.forEach(fn => fn());
+      active3DCleanups = [];
+    }
+
+    // =========================================================================
+    // 9. FLAT LIGHTBOX (ZOOM, SWIPE, KEYBOARD, BREAKDOWN)
+    // =========================================================================
+    window.openLightboxById = function(workId) {
+      currentLightboxList = state.works.filter(w => w.published && (activeTabId === 'all' || (w.tabs || []).includes(activeTabId)));
+      const idx = currentLightboxList.findIndex(w => w.id === workId);
+      if (idx < 0) return;
+      currentLightboxIdx = idx;
+      renderLightbox();
+      document.getElementById('lightbox').classList.add('open');
+      document.body.style.overflow = 'hidden';
+    };
+
+    window.stepLightbox = function(delta) {
+      if (currentLightboxList.length <= 1) return;
+      currentLightboxIdx = (currentLightboxIdx + delta + currentLightboxList.length) % currentLightboxList.length;
+      renderLightbox();
+    };
+
+    window.closeLightbox = function() {
+      cleanup3D();
+      document.getElementById('lightbox').classList.remove('open');
+      document.body.style.overflow = '';
+    };
+
+    async function renderLightbox() {
+      cleanup3D();
+      const w = currentLightboxList[currentLightboxIdx];
+      if (!w) return;
+
+      document.getElementById('lb-counter').textContent = `${currentLightboxIdx + 1} / ${currentLightboxList.length}`;
+      document.getElementById('lb-title').textContent = w.title;
+      document.getElementById('lb-main-title').textContent = w.title;
+      document.getElementById('lb-sub-meta').textContent = w.year || '';
+      document.getElementById('lb-desc').textContent = w.description || '';
+
+      const stack = document.getElementById('lb-media-stack');
+      stack.innerHTML = '';
+
+      for (const a of (w.assets || [])) {
+        const block = document.createElement('div');
+        block.className = 'space-y-2.5';
+
+        if (a.type === '3d') {
+          const holder = document.createElement('div');
+          block.appendChild(holder);
+          stack.appendChild(block);
+          mount3D(holder, a);
+        } else if (a.type === 'youtube') {
+          block.innerHTML = `
+            <div class="aspect-video w-full border border-hairline bg-frame">
+              <iframe class="w-full h-full" src="https://www.youtube.com/embed/${a.youtubeId}" frameborder="0" allowfullscreen></iframe>
+            </div>
+          `;
+          stack.appendChild(block);
+        } else if (a.type === 'video') {
+          const url = await resolveUrl(a);
+          block.innerHTML = `<video src="${url}" controls loop playsinline class="w-full max-h-[75vh] mx-auto border border-hairline"></video>`;
+          stack.appendChild(block);
+        } else {
+          const url = await resolveUrl(a);
+          block.innerHTML = `
+            <div class="text-center overflow-auto">
+              <img src="${url}" alt="${a.caption || w.title}" class="zoomable-img max-w-full max-h-[78vh] mx-auto block" onclick="this.classList.toggle('is-zoomed')" title="Click to zoom" />
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-muted pt-1">
+              <span>${a.caption || ''}</span>
+              <button onclick="downloadWatermarked('${url}', '${(w.title || 'artwork').replace(/[^a-z0-9]/gi, '_')}.png')" class="quiet-link text-[11px] underline underline-offset-4">
+                save image
+              </button>
+            </div>
+          `;
+          stack.appendChild(block);
+          continue;
+        }
+
+        if (a.caption) {
+          const cap = document.createElement('p');
+          cap.className = 'text-[11px] text-muted text-center';
+          cap.textContent = a.caption;
+          block.appendChild(cap);
+        }
+      }
+      document.getElementById('lightbox').scrollTop = 0;
+    }
+
+    // Touch swipe for iPad lightbox
+    let swipeX = 0;
+    document.getElementById('lb-stage').addEventListener('touchstart', e => { swipeX = e.changedTouches[0].screenX; }, { passive: true });
+    document.getElementById('lb-stage').addEventListener('touchend', e => {
+      if (document.querySelector('.zoomable-img.is-zoomed')) return;
+      const diff = swipeX - e.changedTouches[0].screenX;
+      if (Math.abs(diff) > 55) stepLightbox(diff > 0 ? 1 : -1);
+    }, { passive: true });
+
+    // =========================================================================
+    // 10. PRIVATE CREATOR STUDIO & AUTH
+    // =========================================================================
+    window.handleStudioEntry = function() {
+      if (isStudioUnlocked) {
+        openStudioDrawer();
+      } else {
+        document.getElementById('auth-modal').classList.remove('hidden');
+      }
+    };
+
+    window.closeAuthModal = () => document.getElementById('auth-modal').classList.add('hidden');
+
+    window.enterStudioLocal = function() {
+      isStudioUnlocked = true;
+      closeAuthModal();
+      openStudioDrawer();
+      notify('Creator Studio opened (local mode)');
+    };
+
+    window.toggleAuthMode = function() {
+      authMode = authMode === 'signin' ? 'signup' : 'signin';
+      document.getElementById('auth-submit-btn').textContent = authMode === 'signin' ? 'sign in with email' : 'create creator account';
+      document.getElementById('auth-toggle-mode').textContent = authMode === 'signin' ? 'create account' : 'sign in';
+    };
+
+    window.handleEmailAuth = async function(e) {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value.trim();
+      const pass = document.getElementById('auth-pass').value;
+      if (!fbAuth) { enterStudioLocal(); return; }
+      try {
+        const cred = authMode === 'signup'
+          ? await createUserWithEmailAndPassword(fbAuth, email, pass)
+          : await signInWithEmailAndPassword(fbAuth, email, pass);
+        if (!isAuthorizedOwner(cred.user)) {
+          await signOut(fbAuth);
+          notify('This email is not authorized for Creator Studio');
+          return;
+        }
+        fbUser = cred.user;
+        isStudioUnlocked = true;
+        closeAuthModal();
+        openStudioDrawer();
+        updateCloudStatusUI();
+        notify('Signed in to Creator Studio');
+      } catch (err) {
+        notify(err.message || 'Sign in failed');
+      }
+    };
+
+    window.sendRecoveryEmail = async function() {
+      const email = document.getElementById('auth-email').value.trim() || state.profile.email;
+      if (!email) { notify('Enter your email address first'); return; }
+      if (!fbAuth) { notify(`Recovery link ready for ${email}`); return; }
+      try {
+        await sendPasswordResetEmail(fbAuth, email);
+        notify(`Password reset email sent to ${email}`);
+      } catch (err) {
+        notify(err.message || 'Could not send reset email');
+      }
+    };
+
+    function openStudioDrawer() {
+      isStudioOpen = true;
+      document.getElementById('studio-drawer').classList.remove('hidden');
+      syncStudioFields();
+      renderStudioWorks();
+      renderStudioTabs();
+    }
+
+    window.closeStudioDrawer = function() {
+      isStudioOpen = false;
+      document.getElementById('studio-drawer').classList.add('hidden');
+    };
+
+    window.signOutStudio = async function() {
+      if (fbAuth && fbUser && isLiveWebConfigured) {
+        try {
+          await signOut(fbAuth);
+        } catch (e) {}
+      }
+      isStudioUnlocked = false;
+      closeStudioDrawer();
+      notify('Returned to public portfolio');
+    };
+
+    window.setStudioTab = function(name) {
+      ['works', 'profile', 'appearance', 'backup'].forEach(t => {
+        document.getElementById(`stab-${t}`)?.classList.toggle('active', t === name);
+        document.getElementById(`spanel-${t}`)?.classList.toggle('hidden', t !== name);
+      });
+    };
+
+    function syncStudioFields() {
+      const p = state.profile;
+      document.getElementById('st-avatar-preview').innerHTML = `<img src="${getAvatarUrl()}" alt="${p.name}" class="w-full h-full object-cover" />`;
+      document.getElementById('st-name').value = p.name || '';
+      document.getElementById('st-subtitle').value = p.subtitle || '';
+      document.getElementById('st-bio').value = p.bio || '';
+      document.getElementById('st-avail').checked = Boolean(p.available);
+      document.getElementById('st-avail-text').value = p.availableText || '';
+      document.getElementById('st-email').value = p.email || '';
+      document.getElementById('st-ig').value = p.instagram || '';
+      document.getElementById('st-as').value = p.artstation || '';
+
+      const hasResume = Boolean(p.resumeUrl || p.resumeBlobId);
+      document.getElementById('st-resume-status').textContent = hasResume
+        ? `Uploaded: ${p.resumeFileName || 'Resume.pdf'}`
+        : 'No PDF uploaded yet';
+      document.getElementById('st-resume-actions').classList.toggle('hidden', !hasResume);
+
+      document.getElementById('st-cv-exp').value = p.cv?.experience || '';
+      document.getElementById('st-cv-skills').value = p.cv?.skills || '';
+      updateCloudStatusUI();
+    }
+
+    // =========================================================================
+    // 11. STUDIO: WORKS MANAGEMENT, UPLOADS & BREAKDOWN EDITOR
+    // =========================================================================
+    async function renderStudioWorks() {
+      const list = document.getElementById('studio-works-list');
+      document.getElementById('works-count-label').textContent = `${state.works.length} works`;
+      if (!list) return;
+
+      const itemsHtml = await Promise.all(state.works.map(async (w, i) => {
+        const thumb = await getWorkCoverUrl(w);
+        const has3D = w.assets?.some(a => a.type === '3d');
+        const hasVid = w.assets?.some(a => a.type === 'video' || a.type === 'youtube');
+        const tag = has3D ? '3d' : (hasVid ? 'video' : `${w.assets?.length || 1} file`);
+
+        return `
+          <div
+            class="studio-row py-3 flex items-center gap-3 text-xs"
+            draggable="true"
+            data-work-id="${w.id}"
+          >
+            <img src="${thumb}" alt="" class="w-11 h-11 object-cover border border-hairline bg-frame shrink-0" />
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="truncate ${w.published ? 'text-ink' : 'line-through text-muted'}">${w.title}</span>
+                <span class="font-mono-quiet text-[10px] text-muted shrink-0">${tag}</span>
+              </div>
+              <div class="text-[11px] text-muted truncate">${(w.tabs || []).join(', ') || 'all works'}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="moveWork(${i}, -1)" class="quiet-link px-1" title="Move up">↑</button>
+              <button onclick="moveWork(${i}, 1)" class="quiet-link px-1" title="Move down">↓</button>
+              <button onclick="togglePublish('${w.id}')" class="quiet-link text-[11px] px-1.5">${w.published ? 'hide' : 'show'}</button>
+              <button onclick="openWorkEditor('${w.id}')" class="quiet-link text-[11px] underline underline-offset-4 px-1.5">edit</button>
+              <button onclick="deleteWork('${w.id}')" class="quiet-link text-muted px-1" title="Delete">×</button>
+            </div>
+          </div>
+        `;
+      }));
+
+      list.innerHTML = itemsHtml.join('');
+
+      // Attach desktop & pointer drag-and-drop reordering
+      list.querySelectorAll('.studio-row').forEach(row => {
+        row.addEventListener('dragstart', () => {
+          draggedWorkId = row.dataset.workId;
+          row.classList.add('dragging');
+        });
+        row.addEventListener('dragend', () => {
+          row.classList.remove('dragging');
+          list.querySelectorAll('.studio-row').forEach(r => r.classList.remove('drag-over'));
+        });
+        row.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          row.classList.add('drag-over');
+        });
+        row.addEventListener('dragleave', () => row.classList.remove('drag-over'));
+        row.addEventListener('drop', (e) => {
+          e.preventDefault();
+          row.classList.remove('drag-over');
+          const targetId = row.dataset.workId;
+          if (!draggedWorkId || draggedWorkId === targetId) return;
+          const fromIdx = state.works.findIndex(w => w.id === draggedWorkId);
+          const toIdx = state.works.findIndex(w => w.id === targetId);
+          if (fromIdx > -1 && toIdx > -1) {
+            const [moved] = state.works.splice(fromIdx, 1);
+            state.works.splice(toIdx, 0, moved);
+            renderStudioWorks();
+            renderGallery();
+            saveAll();
+          }
+        });
+      });
+    }
+
+    window.moveWork = function(i, dir) {
+      const j = i + dir;
+      if (j < 0 || j >= state.works.length) return;
+      const [m] = state.works.splice(i, 1);
+      state.works.splice(j, 0, m);
+      renderStudioWorks();
+      renderGallery();
+      saveAll();
+    };
+
+    window.togglePublish = function(id) {
+      const w = state.works.find(x => x.id === id);
+      if (!w) return;
+      w.published = !w.published;
+      renderStudioWorks();
+      renderGallery();
+      saveAll();
+    };
+
+    window.deleteWork = function(id) {
+      state.works = state.works.filter(w => w.id !== id);
+      renderStudioWorks();
+      renderGallery();
+      saveAll();
+      notify('Work deleted');
+    };
+
+    async function fileToAsset(file) {
+      const lower = (file.name || '').toLowerCase();
+      const is3D = /\.(obj|glb|gltf)$/.test(lower);
+      const isVideo = file.type.startsWith('video/') || /\.(mp4|webm|mov|m4v)$/.test(lower);
+      const type = is3D ? '3d' : (isVideo ? 'video' : 'image');
+      const resourceType = is3D ? 'raw' : (isVideo ? 'video' : 'image');
+      const cleanName = (file.name || 'Artwork').replace(/\.[^/.]+$/, '');
+
+      if (isMediaCloudConfigured) {
+        const url = await uploadToCloudinary(file, resourceType);
+        return {
+          id: 'ast-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          type,
+          url,
+          fileName: file.name,
+          caption: cleanName
+        };
+      }
+
+      const blobId = 'blob-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+      await LocalDB.saveBlob(blobId, file);
+      return {
+        id: 'ast-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        type,
+        blobId,
+        fileName: file.name,
+        caption: cleanName
+      };
+    }
+
+    async function processUploadedFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (files.length === 0) return;
+      const strip = document.getElementById('upload-preview-strip');
+      strip.classList.remove('hidden');
+
+      try {
+        const currentTab = state.tabs.find(t => t.id === activeTabId);
+        const defaultTabs = (currentTab && currentTab.type === 'gallery' && currentTab.id !== 'all')
+          ? [currentTab.id]
+          : ['concept'];
+
+        for (let i = 0; i < files.length; i++) {
+          strip.textContent = `uploading ${i + 1} / ${files.length}...`;
+          const asset = await fileToAsset(files[i]);
+          const tabs = asset.type === '3d' ? Array.from(new Set([...defaultTabs, '3d'])) : defaultTabs;
+
+          state.works.unshift({
+            id: 'w-' + Date.now() + '-' + i,
+            title: asset.caption || 'Untitled Study',
+            year: String(new Date().getFullYear()),
+            description: '',
+            tabs,
+            span: '1',
+            framing: 'natural',
+            published: true,
+            coverBlobId: asset.type === 'image' ? (asset.blobId || null) : null,
+            coverUrl: asset.type === 'image' ? (asset.url || null) : null,
+            coverDemo: asset.type !== 'image' ? { kind: asset.type === '3d' ? 'porcelainWing' : 'ribbonSketch', w: 760, h: 760 } : null,
+            assets: [asset]
+          });
+        }
+
+        strip.textContent = `added ${files.length} work(s) to gallery`;
+        setTimeout(() => strip.classList.add('hidden'), 3000);
+        renderStudioWorks();
+        renderGallery();
+        await saveAll();
+        notify(`Uploaded ${files.length} work(s) to gallery`);
+      } catch (err) {
+        strip.classList.add('hidden');
+        notify('Upload failed — check file size or Cloudinary preset');
+      }
+    }
+
+    window.handleQuickUpload = async function(e) {
+      await processUploadedFiles(e.target.files);
+      e.target.value = '';
+    };
+
+    window.handleDropUpload = async function(e) {
+      e.preventDefault();
+      document.getElementById('upload-dropzone').style.borderColor = 'var(--border)';
+      await processUploadedFiles(e.dataTransfer?.files);
+    };
+
+    function extractYouTubeId(url) {
+      const m = (url || '').match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+      return m ? m[1] : null;
+    }
+
+    window.addQuickYouTube = async function() {
+      const input = document.getElementById('quick-yt-url');
+      const ytId = extractYouTubeId(input.value.trim());
+      if (!ytId) {
+        notify('Please paste a valid YouTube link');
+        return;
+      }
+      state.works.unshift({
+        id: 'w-' + Date.now(),
+        title: 'Video & Process Study',
+        year: String(new Date().getFullYear()),
+        description: '',
+        tabs: ['concept'],
+        span: '1',
+        framing: 'natural',
+        published: true,
+        coverDemo: { kind: 'ribbonSketch', w: 840, h: 620 },
+        assets: [{ id: 'yt-' + Date.now(), type: 'youtube', youtubeId: ytId, caption: 'Embedded video' }]
+      });
+      input.value = '';
+      renderStudioWorks();
+      renderGallery();
+      await saveAll();
+      notify('YouTube video added');
+    };
+
+    window.openWorkEditor = function(workId = null) {
+      editingWorkId = workId;
+      const w = workId ? state.works.find(x => x.id === workId) : null;
+      document.getElementById('we-heading').textContent = w ? 'Edit Work' : 'New Work';
+      document.getElementById('we-title').value = w ? w.title : '';
+      document.getElementById('we-year').value = w ? (w.year || '') : String(new Date().getFullYear());
+      document.getElementById('we-desc').value = w ? (w.description || '') : '';
+      document.getElementById('we-span').value = w ? (w.span || '1') : '1';
+      document.getElementById('we-framing').value = w ? (w.framing || 'natural') : 'natural';
+      document.getElementById('we-published').checked = w ? Boolean(w.published) : true;
+
+      const selectedTabs = w ? (w.tabs || []) : ['concept'];
+      const galleryTabs = state.tabs.filter(t => t.type === 'gallery' && t.id !== 'all');
+      document.getElementById('we-tabs-list').innerHTML = galleryTabs.map(t => `
+        <label class="flex items-center gap-1.5 cursor-pointer">
+          <input type="checkbox" value="${t.id}" class="we-tab-cb" ${selectedTabs.includes(t.id) ? 'checked' : ''} />
+          <span>${t.name}</span>
+        </label>
+      `).join('');
+
+      editorAssets = w ? JSON.parse(JSON.stringify(w.assets || [])) : [];
+      renderEditorAssets();
+
+      const box = document.getElementById('work-editor-box');
+      box.classList.remove('hidden');
+      box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    };
+
+    window.closeWorkEditor = function() {
+      editingWorkId = null;
+      editorAssets = [];
+      document.getElementById('work-editor-box').classList.add('hidden');
+    };
+
+    window.handleAttachToEditor = async function(e) {
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+      try {
+        notify('Attaching file(s)...');
+        for (const f of files) {
+          const asset = await fileToAsset(f);
+          editorAssets.push(asset);
+        }
+        renderEditorAssets();
+        notify(`Attached ${files.length} file(s)`);
+      } catch (err) {
+        notify('Could not attach file');
+      }
+      e.target.value = '';
+    };
+
+    function renderEditorAssets() {
+      const el = document.getElementById('we-assets-list');
+      if (editorAssets.length === 0) {
+        el.innerHTML = '<p class="text-[11px] text-muted">No assets attached yet.</p>';
+        return;
+      }
+      el.innerHTML = editorAssets.map((a, i) => `
+        <div class="flex items-center justify-between gap-2 text-xs border border-hairline px-2.5 py-1.5">
+          <span class="font-mono-quiet text-[10px] text-muted uppercase">${a.type}</span>
+          <input type="text" value="${(a.caption || '').replace(/"/g, '&quot;')}" onchange="updateEditorAssetCaption(${i}, this.value)" class="flex-1 bg-transparent border-0 text-xs outline-none" placeholder="caption..." />
+          <button onclick="removeEditorAsset(${i})" class="quiet-link text-xs">×</button>
+        </div>
+      `).join('');
+    }
+
+    window.updateEditorAssetCaption = function(index, value) {
+      if (editorAssets[index]) editorAssets[index].caption = value;
+    };
+
+    window.removeEditorAsset = function(index) {
+      editorAssets.splice(index, 1);
+      renderEditorAssets();
+    };
+
+    window.saveWorkEditor = function() {
+      const title = document.getElementById('we-title').value.trim() || 'Untitled Study';
+      const year = document.getElementById('we-year').value.trim();
+      const description = document.getElementById('we-desc').value.trim();
+      const span = document.getElementById('we-span').value;
+      const framing = document.getElementById('we-framing').value;
+      const published = document.getElementById('we-published').checked;
+      const tabs = Array.from(document.querySelectorAll('.we-tab-cb:checked')).map(c => c.value);
+      const firstImg = editorAssets.find(a => a.type === 'image');
+
+      if (editingWorkId) {
+        const idx = state.works.findIndex(w => w.id === editingWorkId);
+        if (idx > -1) {
+          state.works[idx] = {
+            ...state.works[idx],
+            title, year, description, span, framing, published, tabs,
+            assets: editorAssets,
+            coverBlobId: firstImg?.blobId || (firstImg?.url ? null : state.works[idx].coverBlobId),
+            coverUrl: firstImg?.url || state.works[idx].coverUrl,
+            coverDemo: (firstImg?.url || firstImg?.blobId) ? null : (firstImg?.demo || state.works[idx].coverDemo)
+          };
+        }
+      } else {
+        state.works.unshift({
+          id: 'w-' + Date.now(),
+          title, year, description, span, framing, published, tabs,
+          assets: editorAssets,
+          coverBlobId: firstImg?.blobId || null,
+          coverUrl: firstImg?.url || null,
+          coverDemo: (firstImg?.url || firstImg?.blobId) ? null : (firstImg?.demo || { kind: 'portraitWash', w: 720, h: 900 })
+        });
+      }
+      closeWorkEditor();
+      renderStudioWorks();
+      renderGallery();
+      saveAll();
+      notify('Work saved');
+    };
+
+    // =========================================================================
+    // 12. STUDIO: PROFILE, RESUME, TABS & BACKUP
+    // =========================================================================
+    window.updateProfileField = function(key, val) {
+      state.profile[key] = val;
+      renderProfile();
+      saveAll();
+    };
+
+    window.updateCVField = function(key, val) {
+      if (!state.profile.cv) state.profile.cv = {};
+      state.profile.cv[key] = val;
+      if (state.tabs.find(t => t.id === activeTabId)?.type === 'resume') {
+        renderResume();
+      }
+      saveAll();
+    };
+
+    window.handleAvatarUpload = async function(e) {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      try {
+        if (isMediaCloudConfigured) {
+          notify('Uploading profile image...');
+          const url = await uploadToCloudinary(f, 'image');
+          if (url) {
+            state.profile.avatarUrl = url;
+            document.getElementById('st-avatar-preview').innerHTML = `<img src="${url}" class="w-full h-full object-cover" />`;
+            renderProfile();
+            await saveAll();
+            notify('Profile image updated');
+            return;
+          }
+        }
+        // Compact local fallback (320px JPEG so it stays tiny)
+        const img = new Image();
+        const tmp = URL.createObjectURL(f);
+        img.onload = () => {
+          URL.revokeObjectURL(tmp);
+          const size = 320;
+          const c = document.createElement('canvas');
+          c.width = size; c.height = size;
+          const min = Math.min(img.naturalWidth, img.naturalHeight);
+          const sx = (img.naturalWidth - min) / 2;
+          const sy = (img.naturalHeight - min) / 2;
+          c.getContext('2d').drawImage(img, sx, sy, min, min, 0, 0, size, size);
+          const dataUrl = c.toDataURL('image/jpeg', 0.85);
+          state.profile.avatarUrl = dataUrl;
+          document.getElementById('st-avatar-preview').innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover" />`;
+          renderProfile();
+          saveAll();
+        };
+        img.src = tmp;
+      } catch (err) {
+        notify('Could not upload profile image');
+      }
+    };
+
+    window.handleResumePDFUpload = async function(e) {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      try {
+        if (isMediaCloudConfigured) {
+          notify('Uploading resume to cloud...');
+          const resType = f.type.startsWith('image/') ? 'image' : 'raw';
+          const cloudUrl = await uploadToCloudinary(f, resType);
+          state.profile.resumeUrl = cloudUrl;
+          state.profile.resumeBlobId = null;
+        } else {
+          const id = 'resume-' + Date.now();
+          await LocalDB.saveBlob(id, f);
+          state.profile.resumeBlobId = id;
+          state.profile.resumeUrl = null;
+        }
+        state.profile.resumeFileName = f.name;
+        state.profile.resumeMime = f.type;
+        document.getElementById('st-resume-status').textContent = `Uploaded: ${f.name}`;
+        document.getElementById('st-resume-actions').classList.remove('hidden');
+        e.target.value = '';
+        await saveAll();
+        if (state.tabs.find(t => t.id === activeTabId)?.type === 'resume') {
+          await renderResume();
+        }
+        notify(`Resume uploaded: ${f.name}`);
+      } catch (err) {
+        notify('Resume upload failed — check Cloudinary preset');
+      }
+    };
+
+    window.previewResumeTab = function() {
+      const resumeTab = state.tabs.find(t => t.type === 'resume');
+      if (resumeTab) {
+        closeStudioDrawer();
+        selectTab(resumeTab.id);
+      } else {
+        notify('Add a Resume PDF tab first');
+      }
+    };
+
+    window.removeResumePDF = async function() {
+      state.profile.resumeBlobId = null;
+      state.profile.resumeUrl = null;
+      state.profile.resumeMime = null;
+      state.profile.resumeFileName = null;
+      document.getElementById('st-resume-status').textContent = 'No PDF uploaded yet';
+      document.getElementById('st-resume-actions').classList.add('hidden');
+      await saveAll();
+      if (state.tabs.find(t => t.id === activeTabId)?.type === 'resume') {
+        await renderResume();
+      }
+      notify('Resume PDF removed');
+    };
+
+    function renderStudioTabs() {
+      const list = document.getElementById('st-tabs-list');
+      list.innerHTML = state.tabs.map((t, i) => `
+        <div class="py-3 space-y-2 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <input
+              type="text"
+              value="${t.name}"
+              onchange="renameTab('${t.id}', this.value)"
+              class="bg-transparent border-b border-transparent focus:border-[var(--ink)] outline-none flex-1 min-w-0 py-0.5 ${t.visible === false ? 'line-through text-muted' : ''}"
+            />
+            <select onchange="changeTabType('${t.id}', this.value)" class="bg-transparent font-mono-quiet text-[10px] text-muted outline-none cursor-pointer" ${t.system ? 'disabled' : ''}>
+              <option value="gallery" ${t.type === 'gallery' ? 'selected' : ''}>gallery</option>
+              <option value="note" ${t.type === 'note' ? 'selected' : ''}>note</option>
+              <option value="resume" ${t.type === 'resume' ? 'selected' : ''}>resume</option>
+            </select>
+            ${t.type === 'gallery' ? `
+              <select onchange="changeTabLayout('${t.id}', this.value)" class="bg-transparent font-mono-quiet text-[10px] text-muted outline-none cursor-pointer" title="Default layout">
+                <option value="masonry" ${(t.defaultLayout || 'masonry') === 'masonry' ? 'selected' : ''}>masonry</option>
+                <option value="uniform" ${t.defaultLayout === 'uniform' ? 'selected' : ''}>grid</option>
+              </select>
+            ` : ''}
+            <button onclick="toggleTabVisible('${t.id}')" class="quiet-link text-[10px] px-1">${t.visible === false ? 'show' : 'hide'}</button>
+            <button onclick="moveTab(${i}, -1)" class="quiet-link px-1" title="Move up">↑</button>
+            <button onclick="moveTab(${i}, 1)" class="quiet-link px-1" title="Move down">↓</button>
+            ${state.tabs.length > 1 && !t.system ? `<button onclick="deleteTab('${t.id}')" class="quiet-link text-muted px-1" title="Delete tab">×</button>` : '<span class="w-4"></span>'}
+          </div>
+          ${t.type !== 'resume' ? `
+            <input
+              type="text"
+              value="${(t.content || '').replace(/"/g, '&quot;')}"
+              onchange="updateTabContent('${t.id}', this.value)"
+              placeholder="${t.type === 'note' ? 'Page body text...' : 'Optional short intro note for this tab...'}"
+              class="hairline-input text-[11px] text-muted py-0.5"
+            />
+          ` : ''}
+        </div>
+      `).join('');
+    }
+
+    window.renameTab = function(id, name) {
+      const t = state.tabs.find(x => x.id === id);
+      if (t && name.trim()) { t.name = name.trim(); renderTabs(); saveAll(); }
+    };
+    window.changeTabType = function(id, type) {
+      const t = state.tabs.find(x => x.id === id);
+      if (!t || t.system) return;
+      t.type = type;
+      renderStudioTabs(); renderTabs(); selectTab(activeTabId); saveAll();
+    };
+    window.changeTabLayout = function(id, layout) {
+      const t = state.tabs.find(x => x.id === id);
+      if (!t) return;
+      t.defaultLayout = layout;
+      if (activeTabId === id) {
+        state.appearance.layout = layout;
+        applyAppearance();
+        renderGallery();
+      }
+      saveAll();
+    };
+    window.toggleTabVisible = function(id) {
+      const t = state.tabs.find(x => x.id === id);
+      if (!t) return;
+      const visibleCount = state.tabs.filter(x => x.visible !== false).length;
+      if (t.visible !== false && visibleCount <= 1) {
+        notify('At least one tab must stay visible');
+        return;
+      }
+      t.visible = t.visible === false ? true : false;
+      renderStudioTabs(); renderTabs(); selectTab(activeTabId); saveAll();
+    };
+    window.updateTabContent = function(id, text) {
+      const t = state.tabs.find(x => x.id === id);
+      if (!t) return;
+      t.content = text;
+      if (activeTabId === id) selectTab(activeTabId);
+      saveAll();
+    };
+    window.moveTab = function(i, dir) {
+      const j = i + dir;
+      if (j < 0 || j >= state.tabs.length) return;
+      const [m] = state.tabs.splice(i, 1);
+      state.tabs.splice(j, 0, m);
+      renderStudioTabs(); renderTabs(); saveAll();
+    };
+    window.addCustomTab = function() {
+      const name = document.getElementById('st-new-tab-name').value.trim();
+      const type = document.getElementById('st-new-tab-type').value;
+      const defaultLayout = document.getElementById('st-new-tab-layout').value;
+      if (!name) return;
+      state.tabs.push({ id: 'tab-' + Date.now(), name, type, defaultLayout, visible: true, content: '' });
+      document.getElementById('st-new-tab-name').value = '';
+      renderStudioTabs(); renderTabs(); saveAll();
+      notify(`Added tab: ${name}`);
+    };
+    window.deleteTab = function(id) {
+      if (state.tabs.length <= 1) return;
+      state.tabs = state.tabs.filter(t => t.id !== id);
+      if (activeTabId === id) activeTabId = state.tabs[0].id;
+      renderStudioTabs(); renderTabs(); selectTab(activeTabId); saveAll();
+      notify('Tab removed');
+    };
+
+    window.exportBackupJSON = function() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'laura_lai_portfolio_backup.json';
+      a.click();
+      notify('Backup exported');
+    };
+
+    window.importBackupJSON = function(e) {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const parsed = JSON.parse(r.result);
+          if (parsed && parsed.profile && parsed.works) {
+            state = parsed;
+            renderAll();
+            syncStudioFields();
+            renderStudioWorks();
+            renderStudioTabs();
+            saveAll();
+            notify('Backup imported');
+          }
+        } catch { notify('Invalid backup file'); }
+      };
+      r.readAsText(f);
+    };
+
+    window.resetToDemoContent = function() {
+      state = createDefaultState();
+      renderAll();
+      syncStudioFields();
+      renderStudioWorks();
+      renderStudioTabs();
+      saveAll();
+      notify('Reset to default demo works');
+    };
+
+    // =========================================================================
+    // 13. BOOTSTRAP
+    // =========================================================================
+    function renderAll() {
+      applyAppearance();
+      renderProfile();
+      renderTabs();
+      selectTab(activeTabId);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (document.getElementById('lightbox').classList.contains('open')) {
+        if (e.key === 'Escape') closeLightbox();
+        if (e.key === 'ArrowLeft') stepLightbox(-1);
+        if (e.key === 'ArrowRight') stepLightbox(1);
+      } else if (e.key === 'Escape') {
+        closeAuthModal();
+        closeStudioDrawer();
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      await LocalDB.init();
+      const saved = await LocalDB.loadState();
+      if (saved && saved.profile && saved.works) {
+        state = { ...state, ...saved };
+      }
+      renderAll();
+      await initCloudSync();
+      if (window.location.hash === '#studio') {
+        handleStudioEntry();
+      }
+    });
+
+    window.addEventListener('hashchange', () => {
+      if (window.location.hash === '#studio') {
+        handleStudioEntry();
+      }
+    });
+  </script>
+</body>
+</html>
