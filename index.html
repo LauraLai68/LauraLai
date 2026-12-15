@@ -384,8 +384,8 @@
       transition: opacity 0.2s ease;
     }
     .art-frame.thumb-editing {
-      border: 1.5px solid #E2BE4A;
-      box-shadow: 0 0 0 1px rgba(226, 190, 74, 0.45);
+      border: 0;
+      box-shadow: inset 0 0 0 1.5px #E2BE4A, 0 0 0 1px rgba(226, 190, 74, 0.45);
       cursor: grab;
       touch-action: none;
     }
@@ -462,12 +462,20 @@
     }
     .fe-frame-box {
       position: absolute;
-      border: 1px solid var(--ink);
+      border: 0;
       box-sizing: border-box;
       z-index: 4;
+    }
+    .fe-frame-box::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border: 1px solid var(--ink);
+      pointer-events: none;
+      z-index: 6;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    .fe-frame-box.is-snapped {
+    .fe-frame-box.is-snapped::after {
       border-color: #E2BE4A;
       box-shadow: 0 0 0 1px rgba(226, 190, 74, 0.5);
     }
@@ -5133,20 +5141,39 @@
         ch = maxH;
         cw = ch * rotRatio;
       }
-      canvasEl.style.width = `${Math.round(cw)}px`;
-      canvasEl.style.height = `${Math.round(ch)}px`;
+      const canvasW = Math.round(cw);
+      const canvasH = Math.round(ch);
+      canvasEl.style.width = `${canvasW}px`;
+      canvasEl.style.height = `${canvasH}px`;
 
       positionRotatedImg(ghostImg, focusNatRatio, focusTransform.rotate);
 
-      const visW = Math.max(0.06, 1 - focusTransform.cropLeft - focusTransform.cropRight);
-      const visH = Math.max(0.06, 1 - focusTransform.cropTop - focusTransform.cropBottom);
-      frameBox.style.left = `${focusTransform.cropLeft * 100}%`;
-      frameBox.style.top = `${focusTransform.cropTop * 100}%`;
-      frameBox.style.width = `${visW * 100}%`;
-      frameBox.style.height = `${visH * 100}%`;
+      const boxL = Math.round(focusTransform.cropLeft * canvasW);
+      const boxT = Math.round(focusTransform.cropTop * canvasH);
+      const boxR = Math.round((1 - focusTransform.cropRight) * canvasW);
+      const boxB = Math.round((1 - focusTransform.cropBottom) * canvasH);
+      frameBox.style.left = `${boxL}px`;
+      frameBox.style.top = `${boxT}px`;
+      frameBox.style.width = `${Math.max(4, boxR - boxL)}px`;
+      frameBox.style.height = `${Math.max(4, boxB - boxT)}px`;
 
       stage.style.padding = '';
-      applyCroppedRotatedLayout(cropWrap, cropInner, img, focusNatRatio, focusTransform);
+      if (cropWrap) {
+        cropWrap.style.position = 'relative';
+        cropWrap.style.left = '';
+        cropWrap.style.top = '';
+        cropWrap.style.transform = '';
+        cropWrap.style.aspectRatio = '';
+        cropWrap.style.width = '100%';
+        cropWrap.style.height = '100%';
+      }
+      if (cropInner) {
+        cropInner.style.width = `${canvasW}px`;
+        cropInner.style.height = `${canvasH}px`;
+        cropInner.style.left = `${-boxL}px`;
+        cropInner.style.top = `${-boxT}px`;
+      }
+      positionRotatedImg(img, focusNatRatio, focusTransform.rotate);
 
       const presetKey = getFocusAspectPresetLabel(focusTransform);
       const readoutLabel = presetKey === 'auto' ? 'original' : presetKey.replace('/', ':');
