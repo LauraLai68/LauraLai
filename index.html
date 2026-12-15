@@ -309,6 +309,137 @@
     /* Hide scrollbar on horizontal tab strip */
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* =====================================================================
+       STUDIO EDIT MODE: CORNER TOOLS, LIFTED DRAG, BLUR MODALS, THUMBNAIL
+       ===================================================================== */
+    .card-tool-btn {
+      position: absolute;
+      top: 8px;
+      z-index: 6;
+      width: 28px;
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--bg);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      opacity: 0;
+      transition: opacity 0.18s ease, border-color 0.18s ease;
+      cursor: pointer;
+    }
+    .card-tool-grab { left: 8px; cursor: grab; touch-action: none; }
+    .card-tool-grab:active { cursor: grabbing; }
+    .card-tool-edit { right: 8px; }
+    .card-tool-btn:hover { border-color: var(--ink); }
+
+    @media (hover: hover) {
+      .art-frame:hover .card-tool-btn,
+      .art-frame:focus-within .card-tool-btn {
+        opacity: 0.94;
+      }
+    }
+    @media (hover: none) {
+      .card-tool-btn {
+        width: 36px;
+        height: 36px;
+        opacity: 0.82;
+      }
+    }
+
+    /* Lifted drag clone + placeholder */
+    .drag-lift-clone {
+      position: fixed;
+      z-index: 45;
+      pointer-events: none;
+      margin: 0;
+      box-shadow: 0 22px 46px rgba(25, 22, 18, 0.22), 0 6px 14px rgba(25, 22, 18, 0.10);
+      transition: box-shadow 0.2s ease;
+    }
+    .art-item.drag-placeholder { opacity: 0.22; }
+    .art-item.drag-placeholder .art-frame { outline: 1px dashed var(--border); }
+
+    /* Centered blur modal backdrop (Focus Editor & New Page) */
+    .studio-blur-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 55;
+      display: none;
+      overflow-y: auto;
+      background-color: rgba(248, 247, 244, 0.78);
+      background-color: color-mix(in srgb, var(--bg) 76%, transparent);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .studio-blur-modal.open { display: flex; }
+
+    /* Inline Thumbnail Mode: thin warm yellow border */
+    #gallery-container.is-thumb-mode .art-item:not(.is-thumb-target) {
+      opacity: 0.68;
+      transition: opacity 0.2s ease;
+    }
+    .art-frame.thumb-editing {
+      border: 1.5px solid #E2BE4A;
+      box-shadow: 0 0 0 1px rgba(226, 190, 74, 0.45);
+      cursor: grab;
+      touch-action: none;
+    }
+    .art-frame.thumb-editing:active { cursor: grabbing; }
+    .art-frame.thumb-editing:hover { opacity: 1; }
+
+    /* Magnetic snap crosshairs */
+    .snap-guide-h, .snap-guide-v {
+      position: absolute;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.14s ease;
+      z-index: 5;
+    }
+    .snap-guide-h {
+      left: 0; right: 0; top: 50%;
+      height: 1px;
+      background-color: #E2BE4A;
+    }
+    .snap-guide-v {
+      top: 0; bottom: 0; left: 50%;
+      width: 1px;
+      background-color: #E2BE4A;
+    }
+    .snap-guide-h.active, .snap-guide-v.active { opacity: 0.85; }
+
+    /* Direct profile avatar hover/touch edit overlay */
+    #profile-avatar-wrap.avatar-editable {
+      position: relative;
+      cursor: pointer;
+    }
+    .avatar-edit-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: rgba(248, 247, 244, 0.78);
+      background-color: color-mix(in srgb, var(--bg) 78%, transparent);
+      color: var(--ink);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+    }
+    @media (hover: hover) {
+      #profile-avatar-wrap.avatar-editable:hover .avatar-edit-overlay { opacity: 1; }
+    }
+    @media (hover: none) {
+      .avatar-edit-overlay {
+        inset: auto 4px 4px auto;
+        width: 24px;
+        height: 24px;
+        border-radius: 9999px;
+        border: 1px solid var(--border);
+        background-color: var(--bg);
+        opacity: 0.9;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -333,12 +464,42 @@
     </button>
 
     <button
+      id="studio-sound-toggle"
+      onclick="toggleStudioSound()"
+      class="quiet-link hidden text-muted hover:text-ink"
+      title="Studio tactile sounds"
+      aria-label="Toggle studio sound effects"
+    >
+      <svg id="icon-sound-on" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+        <path d="M18.5 5.5a9 9 0 0 1 0 13"></path>
+      </svg>
+      <svg id="icon-sound-off" class="hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <line x1="22" y1="9" x2="16" y2="15"></line>
+        <line x1="16" y1="9" x2="22" y2="15"></line>
+      </svg>
+    </button>
+
+    <button
+      id="studio-edit-toggle"
+      onclick="toggleEditMode()"
+      class="quiet-link hidden font-mono-quiet text-[11px] tracking-[0.12em] lowercase"
+      title="Toggle on-page editing icons"
+    >
+      edit: on
+    </button>
+
+    <button
       id="studio-entry-link"
       onclick="handleStudioEntry()"
       class="quiet-link font-mono-quiet text-[11px] tracking-[0.14em] lowercase"
     >
       studio
     </button>
+
+    <input type="file" id="direct-avatar-input" accept="image/*" class="hidden" onchange="handleAvatarUpload(event)" />
   </div>
 
   <!-- ==================== HEADER / PROFILE AREA ==================== -->
@@ -947,6 +1108,255 @@
     </aside>
   </div>
 
+  <!-- ==================== CENTERED IMAGE FOCUS EDITOR (BLUR BACKDROP) ==================== -->
+  <div id="focus-editor-modal" class="studio-blur-modal p-4 sm:p-8 items-start sm:items-center justify-center" role="dialog" aria-modal="true" onclick="if (event.target === this) closeImageFocusEditor()">
+    <div class="w-full max-w-3xl bg-paper border border-hairline p-5 sm:p-7 space-y-6 my-auto">
+      <!-- Editor Header -->
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-3">
+        <span class="text-xs uppercase tracking-[0.18em]">edit artwork</span>
+        <div class="flex flex-wrap items-center gap-4 text-xs">
+          <button onclick="enterThumbnailModeFromEditor()" class="quiet-link text-[11px] tracking-[0.06em]" title="Adjust framing directly on the gallery page">
+            <span class="w-2 h-2 rounded-full bg-[#E2BE4A] inline-block"></span>
+            <span>modify thumbnail</span>
+          </button>
+          <button onclick="resetFocusTransform()" class="quiet-link text-[11px]">reset framing</button>
+          <button onclick="saveFocusEditor()" class="hairline-btn">save</button>
+          <button onclick="closeImageFocusEditor()" class="quiet-link" aria-label="Close">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25">
+              <line x1="5" y1="5" x2="19" y2="19"></line>
+              <line x1="19" y1="5" x2="5" y2="19"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Centered Interactive Preview Stage -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between text-[11px] font-mono-quiet text-muted">
+          <span>drag image to pan · snaps to center</span>
+          <span id="fe-transform-readout">0° · 1.00× · original</span>
+        </div>
+        <div id="fe-stage-wrap" class="w-full bg-frame border border-hairline flex items-center justify-center p-3 sm:p-5 overflow-hidden">
+          <div id="fe-stage" class="relative w-full max-w-md max-h-[44vh] overflow-hidden bg-frame border border-hairline flex items-center justify-center select-none" style="cursor: grab; touch-action: none;">
+            <img id="fe-preview-img" src="" alt="" class="max-w-full max-h-[42vh] object-contain pointer-events-none select-none" />
+            <div id="fe-guide-h" class="snap-guide-h"></div>
+            <div id="fe-guide-v" class="snap-guide-v"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Snapping Transform & Canvas Controls -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 border-t border-b border-hairline py-4 text-xs">
+        <!-- Rotation -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="text-muted">Rotation (snaps every 45°)</span>
+            <div class="flex items-center gap-2 font-mono-quiet">
+              <button type="button" onclick="nudgeFocusRotate(-90)" class="quiet-link text-[11px] py-0 min-h-0">-90°</button>
+              <span id="fe-rot-val">0°</span>
+              <button type="button" onclick="nudgeFocusRotate(90)" class="quiet-link text-[11px] py-0 min-h-0">+90°</button>
+            </div>
+          </div>
+          <input type="range" min="-180" max="180" step="1" id="fe-rot" class="draft-slider" oninput="onFocusRotateInput(Number(this.value))" />
+          <div class="flex justify-between font-mono-quiet text-[10px] text-muted">
+            <span>-180°</span><span>-90°</span><span>0°</span><span>+90°</span><span>+180°</span>
+          </div>
+        </div>
+
+        <!-- Zoom -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="text-muted">Zoom (snaps at 1.0–2.5×)</span>
+            <span id="fe-zoom-val" class="font-mono-quiet">1.00×</span>
+          </div>
+          <input type="range" min="1" max="2.5" step="0.01" id="fe-zoom" class="draft-slider" oninput="onFocusZoomInput(Number(this.value))" />
+          <div class="flex justify-between font-mono-quiet text-[10px] text-muted">
+            <span>1.0×</span><span>1.25×</span><span>1.5×</span><span>2.0×</span><span>2.5×</span>
+          </div>
+        </div>
+
+        <!-- Non-destructive Canvas Aspect -->
+        <div class="space-y-1.5">
+          <span class="text-[11px] text-muted block">Resize Canvas (Aspect)</span>
+          <div class="flex flex-wrap items-center gap-3 text-[11px] font-mono-quiet">
+            <button type="button" onclick="setFocusCanvasAspect('auto')" data-fa="auto" class="quiet-link fe-aspect-btn py-0 min-h-0">original</button>
+            <button type="button" onclick="setFocusCanvasAspect('1/1')" data-fa="1/1" class="quiet-link fe-aspect-btn py-0 min-h-0">1:1</button>
+            <button type="button" onclick="setFocusCanvasAspect('4/5')" data-fa="4/5" class="quiet-link fe-aspect-btn py-0 min-h-0">4:5</button>
+            <button type="button" onclick="setFocusCanvasAspect('3/4')" data-fa="3/4" class="quiet-link fe-aspect-btn py-0 min-h-0">3:4</button>
+            <button type="button" onclick="setFocusCanvasAspect('4/3')" data-fa="4/3" class="quiet-link fe-aspect-btn py-0 min-h-0">4:3</button>
+            <button type="button" onclick="setFocusCanvasAspect('16/9')" data-fa="16/9" class="quiet-link fe-aspect-btn py-0 min-h-0">16:9</button>
+          </div>
+        </div>
+
+        <!-- Canvas Mat Padding -->
+        <div class="space-y-1.5">
+          <span class="text-[11px] text-muted block">Canvas Mat Border</span>
+          <div class="flex flex-wrap items-center gap-3 text-[11px] font-mono-quiet">
+            <button type="button" onclick="setFocusPadding(0)" data-fp="0" class="quiet-link fe-pad-btn py-0 min-h-0">0px</button>
+            <button type="button" onclick="setFocusPadding(12)" data-fp="12" class="quiet-link fe-pad-btn py-0 min-h-0">12px</button>
+            <button type="button" onclick="setFocusPadding(24)" data-fp="24" class="quiet-link fe-pad-btn py-0 min-h-0">24px</button>
+            <button type="button" onclick="setFocusPadding(40)" data-fp="40" class="quiet-link fe-pad-btn py-0 min-h-0">40px</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Artwork Information Underneath -->
+      <div class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="text-[11px] text-muted block">Title</label>
+            <input type="text" id="fe-title" class="hairline-input" placeholder="Untitled Study" />
+          </div>
+          <div>
+            <label class="text-[11px] text-muted block">Year</label>
+            <input type="text" id="fe-year" class="hairline-input" placeholder="2026" />
+          </div>
+        </div>
+
+        <div>
+          <label class="text-[11px] text-muted block mb-1">Notes / Description</label>
+          <textarea id="fe-desc" rows="2" class="hairline-textarea" placeholder="Process notes, medium, or project context..."></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-[11px] text-muted block mb-1.5">Assign to Tabs</span>
+            <div id="fe-tabs-list" class="flex flex-wrap gap-3 text-xs"></div>
+          </div>
+          <label class="flex items-center gap-2 text-xs cursor-pointer">
+            <input type="checkbox" id="fe-published" checked class="accent-current" />
+            <span>Published</span>
+          </label>
+        </div>
+
+        <!-- Attached Breakdown Assets -->
+        <div class="border-t border-hairline pt-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] text-muted">Project Assets (Breakdown)</span>
+            <label class="quiet-link text-xs underline underline-offset-4 cursor-pointer min-h-0 py-0">
+              + attach file
+              <input type="file" multiple class="hidden" onchange="handleAttachToFocusEditor(event)" />
+            </label>
+          </div>
+          <div id="fe-assets-list" class="space-y-2"></div>
+        </div>
+
+        <div class="flex items-center justify-between border-t border-hairline pt-4">
+          <button type="button" id="fe-delete-btn" onclick="handleFocusDeleteClick()" class="quiet-link text-[11px] text-muted">delete work</button>
+          <div class="flex items-center gap-3">
+            <button type="button" onclick="closeImageFocusEditor()" class="quiet-link text-xs">cancel</button>
+            <button type="button" onclick="saveFocusEditor()" class="hairline-btn">save changes</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== INLINE THUMBNAIL BAR (YELLOW BORDER MODE) ==================== -->
+  <div id="thumb-edit-bar" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 hidden bg-paper border border-hairline px-4 py-3 w-[min(94vw,680px)] space-y-2.5">
+    <div class="flex items-center justify-between gap-3 border-b border-hairline pb-2 text-xs">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-2 h-2 rounded-full bg-[#E2BE4A] shrink-0"></span>
+        <span id="tb-work-title" class="truncate text-ink">Thumbnail</span>
+        <span class="hidden sm:inline font-mono-quiet text-[10px] text-muted">· drag image to pan · pinch/scroll to zoom</span>
+      </div>
+      <div class="flex items-center gap-3 shrink-0">
+        <button type="button" onclick="reopenEditorFromThumbnail()" class="quiet-link text-[11px] min-h-0 py-0">editor</button>
+        <button type="button" onclick="exitThumbnailMode()" class="hairline-btn min-h-[30px] py-1 px-3">done</button>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 text-[11px]">
+      <!-- Zoom + Center -->
+      <div class="flex items-center gap-2.5 min-w-[170px] flex-1">
+        <span class="text-muted shrink-0">zoom</span>
+        <input type="range" min="1" max="2.5" step="0.01" id="tb-zoom" class="draft-slider my-0" oninput="onThumbZoomInput(Number(this.value))" />
+        <span id="tb-zoom-val" class="font-mono-quiet w-10 text-right shrink-0">1.00×</span>
+        <button type="button" onclick="centerThumbOffset()" class="quiet-link text-[11px] min-h-0 py-0 underline underline-offset-4">center</button>
+      </div>
+
+      <!-- Span -->
+      <div class="flex items-center gap-2 font-mono-quiet">
+        <span class="text-muted font-sans">size:</span>
+        <button type="button" onclick="setThumbSpan('1')" data-ts="1" class="quiet-link tb-span-btn min-h-0 py-0">1col</button>
+        <button type="button" onclick="setThumbSpan('2')" data-ts="2" class="quiet-link tb-span-btn min-h-0 py-0">2col</button>
+        <button type="button" onclick="setThumbSpan('full')" data-ts="full" class="quiet-link tb-span-btn min-h-0 py-0">full</button>
+      </div>
+
+      <!-- Framing -->
+      <div class="flex items-center gap-2 font-mono-quiet">
+        <span class="text-muted font-sans">frame:</span>
+        <button type="button" onclick="setThumbFraming('natural')" data-tf="natural" class="quiet-link tb-frame-btn min-h-0 py-0">natural</button>
+        <button type="button" onclick="setThumbFraming('portrait')" data-tf="portrait" class="quiet-link tb-frame-btn min-h-0 py-0">3:4</button>
+        <button type="button" onclick="setThumbFraming('square')" data-tf="square" class="quiet-link tb-frame-btn min-h-0 py-0">1:1</button>
+        <button type="button" onclick="setThumbFraming('landscape')" data-tf="landscape" class="quiet-link tb-frame-btn min-h-0 py-0">4:3</button>
+      </div>
+
+      <!-- Cover swap / upload -->
+      <div class="flex items-center gap-3">
+        <label class="quiet-link text-[11px] underline underline-offset-4 cursor-pointer min-h-0 py-0">
+          <span>upload cover</span>
+          <input type="file" id="thumb-cover-input" accept="image/*" class="hidden" onchange="handleThumbCoverUpload(event)" />
+        </label>
+        <button type="button" id="tb-next-cover-btn" onclick="cycleThumbCover()" class="quiet-link hidden text-[11px] underline underline-offset-4 min-h-0 py-0">next cover</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== NEW TAB / PAGE MODAL (BLUR BACKDROP) ==================== -->
+  <div id="new-tab-modal" class="studio-blur-modal p-5 items-center justify-center" role="dialog" aria-modal="true" onclick="if (event.target === this) closeNewTabModal()">
+    <div class="w-full max-w-md bg-paper border border-hairline p-6 space-y-5 my-auto">
+      <div class="flex items-center justify-between border-b border-hairline pb-3">
+        <h3 class="text-xs uppercase tracking-[0.18em]">New Page</h3>
+        <button type="button" onclick="closeNewTabModal()" class="quiet-link" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25">
+            <line x1="5" y1="5" x2="19" y2="19"></line>
+            <line x1="19" y1="5" x2="5" y2="19"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-4 text-xs">
+        <div>
+          <label class="text-[11px] text-muted block">Page Name</label>
+          <input type="text" id="nt-name" class="hairline-input" placeholder="e.g. Character Design, Ink Studies, About" />
+        </div>
+
+        <div class="space-y-1.5">
+          <span class="text-[11px] text-muted block">Page Type</span>
+          <div class="flex flex-wrap gap-4">
+            <button type="button" onclick="setNewTabType('gallery')" data-ntt="gallery" class="quiet-link nt-type-btn active">Artwork Gallery</button>
+            <button type="button" onclick="setNewTabType('note')" data-ntt="note" class="quiet-link nt-type-btn">Text / Info Page</button>
+            <button type="button" onclick="setNewTabType('resume')" data-ntt="resume" class="quiet-link nt-type-btn">Resume PDF</button>
+          </div>
+        </div>
+
+        <div id="nt-layout-wrap" class="space-y-1.5">
+          <span class="text-[11px] text-muted block">Default Layout</span>
+          <div class="flex flex-wrap gap-4">
+            <button type="button" onclick="setNewTabLayout('masonry')" data-ntl="masonry" class="quiet-link nt-layout-btn active">Masonry</button>
+            <button type="button" onclick="setNewTabLayout('uniform')" data-ntl="uniform" class="quiet-link nt-layout-btn">Uniform Grid</button>
+          </div>
+        </div>
+
+        <div id="nt-content-wrap">
+          <label id="nt-content-label" class="text-[11px] text-muted block mb-1">Optional Intro Note</label>
+          <textarea id="nt-content" rows="3" class="hairline-textarea" placeholder="Short description or page text..."></textarea>
+        </div>
+
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" id="nt-visible" checked class="accent-current" />
+          <span>Visible on public portfolio</span>
+        </label>
+      </div>
+
+      <div class="flex justify-end gap-3 border-t border-hairline pt-4">
+        <button type="button" onclick="closeNewTabModal()" class="quiet-link text-xs">cancel</button>
+        <button type="button" onclick="createTabFromModal()" class="hairline-btn">create page</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== SUBTLE STATUS MESSAGE ==================== -->
   <div id="status-toast" class="fixed bottom-5 right-5 z-[60] pointer-events-none opacity-0 transition-opacity duration-300 bg-paper border border-hairline px-4 py-2.5 text-xs text-ink tracking-[0.04em]"></div>
 
@@ -1535,6 +1945,131 @@
     let editorAssets = [];
     let active3DCleanups = [];
     let draggedWorkId = null;
+    let isEditMode = true;
+    let studioSoundEnabled = true;
+    try { studioSoundEnabled = localStorage.getItem('ll_studio_sound') !== 'off'; } catch {}
+    let activeThumbnailWorkId = null;
+    let focusWorkId = null;
+    let focusAssets = [];
+    let focusTransform = null;
+    let focusDeleteArmed = false;
+    let dragCooldownUntil = 0;
+    let newTabDraft = { type: 'gallery', defaultLayout: 'masonry' };
+
+    // =========================================================================
+    // 4A. STUDIO-ONLY TACTILE SOUND ENGINE (SILENT FOR PUBLIC VISITORS)
+    // =========================================================================
+    const StudioSound = {
+      ctx: null,
+      lastShuffleAt: 0,
+      lastSnapAt: 0,
+      canPlay() {
+        return Boolean(isStudioUnlocked && studioSoundEnabled);
+      },
+      getCtx() {
+        if (!this.canPlay()) return null;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!this.ctx) this.ctx = new AC();
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        return this.ctx;
+      },
+      tone(freqStart, freqEnd, durationSec, gainPeak, type = 'sine') {
+        const ctx = this.getCtx();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freqStart, now);
+          if (freqEnd !== freqStart) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + durationSec);
+          }
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(gainPeak, now + 0.006);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + durationSec + 0.01);
+        } catch {}
+      },
+      lift() {
+        if (!this.canPlay()) return;
+        this.tone(185, 275, 0.065, 0.036, 'sine');
+      },
+      shuffle() {
+        if (!this.canPlay()) return;
+        const now = performance.now();
+        if (now - this.lastShuffleAt < 55) return;
+        this.lastShuffleAt = now;
+        this.tone(480, 310, 0.024, 0.026, 'triangle');
+      },
+      drop() {
+        if (!this.canPlay()) return;
+        this.tone(150, 74, 0.075, 0.048, 'sine');
+      },
+      snap() {
+        if (!this.canPlay()) return;
+        const now = performance.now();
+        if (now - this.lastSnapAt < 55) return;
+        this.lastSnapAt = now;
+        this.tone(860, 620, 0.018, 0.026, 'sine');
+      },
+      click() {
+        if (!this.canPlay()) return;
+        this.tone(620, 500, 0.015, 0.018, 'triangle');
+      },
+      save() {
+        if (!this.canPlay()) return;
+        this.tone(440, 440, 0.07, 0.024, 'sine');
+        setTimeout(() => this.tone(554.37, 554.37, 0.09, 0.022, 'sine'), 55);
+      }
+    };
+
+    function syncStudioModeUI() {
+      const activeEdit = Boolean(isStudioUnlocked && isEditMode);
+      document.body.classList.toggle('studio-edit-mode', activeEdit);
+      const editBtn = document.getElementById('studio-edit-toggle');
+      const soundBtn = document.getElementById('studio-sound-toggle');
+      if (editBtn) {
+        editBtn.classList.toggle('hidden', !isStudioUnlocked);
+        editBtn.textContent = isEditMode ? 'edit: on' : 'edit: off';
+        editBtn.classList.toggle('active', activeEdit);
+      }
+      if (soundBtn) {
+        soundBtn.classList.toggle('hidden', !isStudioUnlocked);
+        document.getElementById('icon-sound-on')?.classList.toggle('hidden', !studioSoundEnabled);
+        document.getElementById('icon-sound-off')?.classList.toggle('hidden', studioSoundEnabled);
+      }
+      if (!activeEdit && activeThumbnailWorkId) {
+        activeThumbnailWorkId = null;
+        document.getElementById('thumb-edit-bar')?.classList.add('hidden');
+      }
+      renderProfile();
+      renderTabs();
+      if (state.tabs.find(t => t.id === activeTabId)?.type === 'gallery') {
+        renderGallery();
+      }
+    }
+
+    window.toggleEditMode = function() {
+      if (!isStudioUnlocked) return;
+      isEditMode = !isEditMode;
+      StudioSound.click();
+      syncStudioModeUI();
+      notify(isEditMode ? 'On-page editing enabled' : 'Previewing as visitor');
+    };
+
+    window.toggleStudioSound = function() {
+      if (!isStudioUnlocked) return;
+      studioSoundEnabled = !studioSoundEnabled;
+      try { localStorage.setItem('ll_studio_sound', studioSoundEnabled ? 'on' : 'off'); } catch {}
+      syncStudioModeUI();
+      if (studioSoundEnabled) StudioSound.snap();
+      notify(studioSoundEnabled ? 'Studio sounds on' : 'Studio sounds muted');
+    };
 
     let fbAuth = null, fbDb = null, fbUser = null;
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'laura-lai-portfolio';
@@ -1605,6 +2140,7 @@
               document.getElementById('studio-sync-label').textContent = 'signed out';
             }
             updateCloudStatusUI();
+            syncStudioModeUI();
           });
         } else {
           if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
@@ -1815,7 +2351,30 @@
     // =========================================================================
     function renderProfile() {
       const p = state.profile;
-      document.getElementById('profile-avatar-wrap').innerHTML = `<img src="${getAvatarUrl()}" alt="${p.name}" class="w-full h-full object-cover" />`;
+      const avatarWrap = document.getElementById('profile-avatar-wrap');
+      const canEdit = Boolean(isStudioUnlocked && isEditMode);
+      avatarWrap.classList.toggle('avatar-editable', canEdit);
+      if (canEdit) {
+        avatarWrap.title = 'Click to change profile image';
+        avatarWrap.onclick = () => {
+          StudioSound.click();
+          document.getElementById('direct-avatar-input')?.click();
+        };
+      } else {
+        avatarWrap.removeAttribute('title');
+        avatarWrap.onclick = null;
+      }
+      avatarWrap.innerHTML = `
+        <img src="${getAvatarUrl()}" alt="${p.name}" class="w-full h-full object-cover" />
+        ${canEdit ? `
+          <div class="avatar-edit-overlay" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+            </svg>
+          </div>
+        ` : ''}
+      `;
       document.getElementById('prof-name').textContent = p.name;
       document.getElementById('prof-subtitle').textContent = p.subtitle;
       document.getElementById('prof-bio').textContent = p.bio;
@@ -1843,12 +2402,22 @@
       if (!visibleTabs.some(t => t.id === activeTabId) && visibleTabs.length > 0) {
         activeTabId = visibleTabs[0].id;
       }
-      bar.innerHTML = visibleTabs.map((t, idx) => `
+      const tabsHtml = visibleTabs.map((t, idx) => `
         ${idx > 0 ? '<span class="text-muted opacity-40 select-none">·</span>' : ''}
         <button onclick="selectTab('${t.id}')" class="quiet-link whitespace-nowrap ${t.id === activeTabId ? 'active' : ''}">
           ${t.name}
         </button>
       `).join('');
+      const addTabHtml = (isStudioUnlocked && isEditMode) ? `
+        <span class="text-muted opacity-40 select-none">·</span>
+        <button onclick="openNewTabModal()" class="quiet-link px-1.5 whitespace-nowrap" title="Create new page" aria-label="Create new page">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </button>
+      ` : '';
+      bar.innerHTML = tabsHtml + addTabHtml;
     }
 
     window.selectTab = function(id) {
@@ -1932,11 +2501,33 @@
       return getDemoArt('portraitWash', 720, 900);
     }
 
+    function getWorkTransform(w) {
+      const t = w?.transform || {};
+      return {
+        rotate: Number(t.rotate) || 0,
+        zoom: Math.max(1, Number(t.zoom) || 1),
+        offsetX: Number(t.offsetX) || 0,
+        offsetY: Number(t.offsetY) || 0,
+        aspect: t.aspect || 'auto',
+        padding: Number(t.padding) || 0
+      };
+    }
+
+    function applyWorkTransformToImg(imgEl, frameEl, t) {
+      if (!imgEl) return;
+      imgEl.style.transform = `translate(${t.offsetX}%, ${t.offsetY}%) scale(${t.zoom}) rotate(${t.rotate}deg)`;
+      imgEl.style.transformOrigin = 'center center';
+      if (frameEl) {
+        frameEl.style.padding = t.padding ? `${t.padding}px` : '';
+      }
+    }
+
     async function renderGallery() {
       const container = document.getElementById('gallery-container');
       const empty = document.getElementById('gallery-empty');
       const isMasonry = state.appearance.layout === 'masonry';
       container.className = isMasonry ? 'gallery-masonry' : 'gallery-uniform';
+      container.classList.toggle('is-thumb-mode', Boolean(activeThumbnailWorkId));
 
       const visibleWorks = state.works.filter(w => {
         if (!w.published) return false;
@@ -1952,13 +2543,18 @@
       empty.classList.add('hidden');
       container.innerHTML = '';
 
+      const showStudioTools = Boolean(isStudioUnlocked && isEditMode);
+
       for (let i = 0; i < visibleWorks.length; i++) {
         const w = visibleWorks[i];
         const coverSrc = await getWorkCoverUrl(w);
+        const t = getWorkTransform(w);
+        const isThumbTarget = activeThumbnailWorkId === w.id;
 
         const article = document.createElement('article');
         const spanCls = isMasonry && w.span === '2' ? 'span-2' : (isMasonry && w.span === 'full' ? 'span-full' : '');
-        article.className = `art-item ${spanCls}`;
+        article.className = `art-item ${spanCls} ${isThumbTarget ? 'is-thumb-target' : ''}`;
+        article.dataset.workId = w.id;
 
         const has3D = w.assets?.some(a => a.type === '3d');
         const hasVid = w.assets?.some(a => a.type === 'video' || a.type === 'youtube');
@@ -1976,12 +2572,37 @@
             aspectStyle = `aspect-ratio: ${map[w.framing]};`;
             cropCls = 'crop-mode';
           }
+        } else if (t.aspect && t.aspect !== 'auto') {
+          aspectStyle = `aspect-ratio: ${t.aspect};`;
+          cropCls = 'crop-mode';
+        }
+        if (t.padding) {
+          aspectStyle += ` padding: ${t.padding}px;`;
         }
 
         article.innerHTML = `
           <div class="art-inner">
-            <div class="art-frame ${cropCls}" style="${aspectStyle}" onclick="openLightboxById('${w.id}')">
+            <div class="art-frame ${cropCls} ${isThumbTarget ? 'thumb-editing' : ''}" style="${aspectStyle}">
               <img src="${coverSrc}" alt="${w.title}" loading="lazy" />
+              ${showStudioTools && !isThumbTarget ? `
+                <button type="button" class="card-tool-btn card-tool-grab" title="Drag to reorder" aria-label="Drag to reorder">
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor">
+                    <circle cx="5.5" cy="3.5" r="1.1"></circle><circle cx="10.5" cy="3.5" r="1.1"></circle>
+                    <circle cx="5.5" cy="8" r="1.1"></circle><circle cx="10.5" cy="8" r="1.1"></circle>
+                    <circle cx="5.5" cy="12.5" r="1.1"></circle><circle cx="10.5" cy="12.5" r="1.1"></circle>
+                  </svg>
+                </button>
+                <button type="button" class="card-tool-btn card-tool-edit" title="Edit artwork" aria-label="Edit artwork">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                  </svg>
+                </button>
+              ` : ''}
+              ${isThumbTarget ? `
+                <div class="snap-guide-h" id="thumb-guide-h"></div>
+                <div class="snap-guide-v" id="thumb-guide-v"></div>
+              ` : ''}
               ${mark ? `<span class="corner-mark">${mark}</span>` : ''}
             </div>
             ${state.appearance.showCaptions ? `
@@ -1993,12 +2614,169 @@
           </div>
         `;
 
+        const frame = article.querySelector('.art-frame');
         const img = article.querySelector('img');
+        applyWorkTransformToImg(img, frame, t);
+
+        frame.addEventListener('click', () => {
+          if (Date.now() < dragCooldownUntil) return;
+          if (activeThumbnailWorkId === w.id) return;
+          openLightboxById(w.id);
+        });
+
+        if (showStudioTools && !isThumbTarget) {
+          const grabBtn = article.querySelector('.card-tool-grab');
+          const editBtn = article.querySelector('.card-tool-edit');
+          grabBtn?.addEventListener('pointerdown', (ev) => {
+            ev.stopPropagation();
+            ev.preventDefault();
+            startGalleryDrag(ev, w.id, article);
+          });
+          grabBtn?.addEventListener('click', (ev) => ev.stopPropagation());
+          editBtn?.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            openImageFocusEditor(w.id);
+          });
+        }
+
+        if (isThumbTarget) {
+          bindInlineThumbnailGestures(frame, w.id);
+        }
+
         if (img) img.addEventListener('load', () => resizeMasonryCard(article));
         if (masonryRO) masonryRO.observe(article.querySelector('.art-inner'));
         container.appendChild(article);
         resizeMasonryCard(article);
       }
+    }
+
+    // Smooth FLIP Drag-and-Shuffle Reordering on Gallery (Desktop + iPad)
+    function startGalleryDrag(startEv, workId, articleEl) {
+      const container = document.getElementById('gallery-container');
+      if (!container || !articleEl) return;
+
+      const rect = articleEl.getBoundingClientRect();
+      const offsetX = startEv.clientX - rect.left;
+      const offsetY = startEv.clientY - rect.top;
+
+      const clone = articleEl.cloneNode(true);
+      clone.className = 'art-item drag-lift-clone';
+      clone.style.width = `${rect.width}px`;
+      clone.style.height = `${rect.height}px`;
+      clone.style.left = `${rect.left}px`;
+      clone.style.top = `${rect.top}px`;
+      clone.style.gridRowEnd = '';
+      clone.style.transform = 'scale(1.02)';
+      document.body.appendChild(clone);
+
+      articleEl.classList.add('drag-placeholder');
+      StudioSound.lift();
+
+      let lastSwapAt = 0;
+      let autoScrollRaf = null;
+      let pointerX = startEv.clientX;
+      let pointerY = startEv.clientY;
+
+      const tickAutoScroll = () => {
+        const edge = 70;
+        if (pointerY < edge) window.scrollBy(0, -10);
+        else if (pointerY > window.innerHeight - edge) window.scrollBy(0, 10);
+        autoScrollRaf = requestAnimationFrame(tickAutoScroll);
+      };
+      autoScrollRaf = requestAnimationFrame(tickAutoScroll);
+
+      const moveWorkBeforeTarget = (targetEl) => {
+        const items = Array.from(container.querySelectorAll('.art-item'));
+        const dragIdx = items.indexOf(articleEl);
+        const targetIdx = items.indexOf(targetEl);
+        if (dragIdx < 0 || targetIdx < 0 || dragIdx === targetIdx) return;
+
+        // FLIP: First
+        const firstRects = new Map();
+        items.forEach(el => firstRects.set(el, el.getBoundingClientRect()));
+
+        // Reorder DOM
+        if (dragIdx < targetIdx) {
+          container.insertBefore(articleEl, targetEl.nextSibling);
+        } else {
+          container.insertBefore(articleEl, targetEl);
+        }
+
+        // Sync state.works accurately (preserving hidden/filtered items)
+        const targetWorkId = targetEl.dataset.workId;
+        const fromGlobal = state.works.findIndex(w => w.id === workId);
+        const toGlobal = state.works.findIndex(w => w.id === targetWorkId);
+        if (fromGlobal > -1 && toGlobal > -1 && fromGlobal !== toGlobal) {
+          const [moved] = state.works.splice(fromGlobal, 1);
+          const insertAt = state.works.findIndex(w => w.id === targetWorkId);
+          state.works.splice(dragIdx < targetIdx ? insertAt + 1 : insertAt, 0, moved);
+        }
+
+        const updatedItems = Array.from(container.querySelectorAll('.art-item'));
+        updatedItems.forEach(resizeMasonryCard);
+
+        // FLIP: Last + Invert + Play
+        updatedItems.forEach(el => {
+          if (el === articleEl) return;
+          const first = firstRects.get(el);
+          if (!first) return;
+          const last = el.getBoundingClientRect();
+          const dx = first.left - last.left;
+          const dy = first.top - last.top;
+          if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+          el.style.transition = 'none';
+          el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+          requestAnimationFrame(() => {
+            el.style.transition = 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)';
+            el.style.transform = 'translate3d(0, 0, 0)';
+          });
+        });
+
+        StudioSound.shuffle();
+      };
+
+      const onMove = (ev) => {
+        pointerX = ev.clientX;
+        pointerY = ev.clientY;
+        clone.style.left = `${ev.clientX - offsetX}px`;
+        clone.style.top = `${ev.clientY - offsetY}px`;
+
+        const now = performance.now();
+        if (now - lastSwapAt < 75) return;
+
+        const siblings = Array.from(container.querySelectorAll('.art-item'));
+        for (const sib of siblings) {
+          if (sib === articleEl) continue;
+          const r = sib.getBoundingClientRect();
+          if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) {
+            lastSwapAt = now;
+            moveWorkBeforeTarget(sib);
+            break;
+          }
+        }
+      };
+
+      const finish = () => {
+        cancelAnimationFrame(autoScrollRaf);
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', finish);
+        window.removeEventListener('pointercancel', finish);
+        clone.remove();
+        articleEl.classList.remove('drag-placeholder');
+        dragCooldownUntil = Date.now() + 250;
+        StudioSound.drop();
+        container.querySelectorAll('.art-item').forEach(el => {
+          el.style.transition = '';
+          el.style.transform = '';
+          resizeMasonryCard(el);
+        });
+        saveAll();
+        if (isStudioOpen) renderStudioWorks();
+      };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', finish);
+      window.addEventListener('pointercancel', finish);
     }
 
     let resumeObjectUrl = null;
@@ -2710,9 +3488,12 @@
           stack.appendChild(block);
         } else {
           const url = await resolveUrl(a);
+          const t = getWorkTransform(w);
+          const isPrimaryImg = w.assets.indexOf(a) === 0;
+          const rotateStyle = (isPrimaryImg && t.rotate) ? `style="transform: rotate(${t.rotate}deg);"` : '';
           block.innerHTML = `
             <div class="text-center overflow-auto">
-              <img src="${url}" alt="${a.caption || w.title}" class="zoomable-img max-w-full max-h-[78vh] mx-auto block" onclick="this.classList.toggle('is-zoomed')" title="Click to zoom" />
+              <img src="${url}" alt="${a.caption || w.title}" ${rotateStyle} class="zoomable-img max-w-full max-h-[78vh] mx-auto block" onclick="this.classList.toggle('is-zoomed')" title="Click to zoom" />
             </div>
             <div class="flex items-center justify-between text-[11px] text-muted pt-1">
               <span>${a.caption || ''}</span>
@@ -2761,6 +3542,8 @@
       isStudioUnlocked = true;
       closeAuthModal();
       openStudioDrawer();
+      syncStudioModeUI();
+      StudioSound.save();
       notify('Creator Studio opened (local mode)');
     };
 
@@ -2789,6 +3572,8 @@
         closeAuthModal();
         openStudioDrawer();
         updateCloudStatusUI();
+        syncStudioModeUI();
+        StudioSound.save();
         notify('Signed in to Creator Studio');
       } catch (err) {
         notify(err.message || 'Sign in failed');
@@ -2828,6 +3613,7 @@
       }
       isStudioUnlocked = false;
       closeStudioDrawer();
+      syncStudioModeUI();
       notify('Returned to public portfolio');
     };
 
@@ -2877,10 +3663,17 @@
 
         return `
           <div
-            class="studio-row py-3 flex items-center gap-3 text-xs"
+            class="studio-row py-3 flex items-center gap-2.5 text-xs"
             draggable="true"
             data-work-id="${w.id}"
           >
+            <span class="quiet-link px-0.5 cursor-grab shrink-0" title="Drag to reorder">
+              <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor">
+                <circle cx="5.5" cy="3.5" r="1.1"></circle><circle cx="10.5" cy="3.5" r="1.1"></circle>
+                <circle cx="5.5" cy="8" r="1.1"></circle><circle cx="10.5" cy="8" r="1.1"></circle>
+                <circle cx="5.5" cy="12.5" r="1.1"></circle><circle cx="10.5" cy="12.5" r="1.1"></circle>
+              </svg>
+            </span>
             <img src="${thumb}" alt="" class="w-11 h-11 object-cover border border-hairline bg-frame shrink-0" />
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2">
@@ -2889,11 +3682,23 @@
               </div>
               <div class="text-[11px] text-muted truncate">${(w.tabs || []).join(', ') || 'all works'}</div>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
+            <div class="flex items-center gap-1 shrink-0">
               <button onclick="moveWork(${i}, -1)" class="quiet-link px-1" title="Move up">↑</button>
               <button onclick="moveWork(${i}, 1)" class="quiet-link px-1" title="Move down">↓</button>
-              <button onclick="togglePublish('${w.id}')" class="quiet-link text-[11px] px-1.5">${w.published ? 'hide' : 'show'}</button>
-              <button onclick="openWorkEditor('${w.id}')" class="quiet-link text-[11px] underline underline-offset-4 px-1.5">edit</button>
+              <button onclick="togglePublish('${w.id}')" class="quiet-link text-[11px] px-1">${w.published ? 'hide' : 'show'}</button>
+              <button onclick="openImageFocusEditor('${w.id}')" class="quiet-link px-1.5" title="Edit artwork" aria-label="Edit artwork">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 20h9"></path>
+                  <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                </svg>
+              </button>
+              <button onclick="enterThumbnailMode('${w.id}')" class="quiet-link px-1.5" title="Modify thumbnail on gallery" aria-label="Modify thumbnail">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="16"></rect>
+                  <circle cx="8.5" cy="9.5" r="1.2"></circle>
+                  <path d="M21 15l-5-4-5 5-3-2-5 4"></path>
+                </svg>
+              </button>
               <button onclick="deleteWork('${w.id}')" class="quiet-link text-muted px-1" title="Delete">×</button>
             </div>
           </div>
@@ -2907,6 +3712,7 @@
         row.addEventListener('dragstart', () => {
           draggedWorkId = row.dataset.workId;
           row.classList.add('dragging');
+          StudioSound.lift();
         });
         row.addEventListener('dragend', () => {
           row.classList.remove('dragging');
@@ -2927,6 +3733,7 @@
           if (fromIdx > -1 && toIdx > -1) {
             const [moved] = state.works.splice(fromIdx, 1);
             state.works.splice(toIdx, 0, moved);
+            StudioSound.drop();
             renderStudioWorks();
             renderGallery();
             saveAll();
@@ -2940,6 +3747,7 @@
       if (j < 0 || j >= state.works.length) return;
       const [m] = state.works.splice(i, 1);
       state.works.splice(j, 0, m);
+      StudioSound.shuffle();
       renderStudioWorks();
       renderGallery();
       saveAll();
@@ -3194,6 +4002,584 @@
     };
 
     // =========================================================================
+    // 11B. CENTERED FOCUS EDITOR, INLINE THUMBNAIL MODE & NEW PAGE MODAL
+    // =========================================================================
+    function snapValue(val, stops, threshold) {
+      for (const s of stops) {
+        if (Math.abs(val - s) <= threshold) return { value: s, snapped: true };
+      }
+      return { value: val, snapped: false };
+    }
+
+    function syncFocusPreview() {
+      const img = document.getElementById('fe-preview-img');
+      const stage = document.getElementById('fe-stage');
+      if (!img || !stage || !focusTransform) return;
+
+      stage.style.aspectRatio = (focusTransform.aspect && focusTransform.aspect !== 'auto') ? focusTransform.aspect : '';
+      applyWorkTransformToImg(img, stage, focusTransform);
+
+      document.getElementById('fe-rot').value = focusTransform.rotate;
+      document.getElementById('fe-rot-val').textContent = `${focusTransform.rotate}°`;
+      document.getElementById('fe-zoom').value = focusTransform.zoom;
+      document.getElementById('fe-zoom-val').textContent = `${focusTransform.zoom.toFixed(2)}×`;
+      document.getElementById('fe-transform-readout').textContent =
+        `${focusTransform.rotate}° · ${focusTransform.zoom.toFixed(2)}× · ${focusTransform.aspect === 'auto' ? 'original' : focusTransform.aspect}`;
+
+      document.querySelectorAll('.fe-aspect-btn').forEach(b => b.classList.toggle('active', b.dataset.fa === focusTransform.aspect));
+      document.querySelectorAll('.fe-pad-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.fp) === focusTransform.padding));
+    }
+
+    window.openImageFocusEditor = async function(workId) {
+      const w = state.works.find(x => x.id === workId);
+      if (!w) return;
+      if (activeThumbnailWorkId) exitThumbnailMode();
+      if (isStudioOpen) closeStudioDrawer();
+
+      focusWorkId = workId;
+      focusDeleteArmed = false;
+      const delBtn = document.getElementById('fe-delete-btn');
+      if (delBtn) delBtn.textContent = 'delete work';
+
+      focusTransform = getWorkTransform(w);
+      focusAssets = JSON.parse(JSON.stringify(w.assets || []));
+
+      const coverSrc = await getWorkCoverUrl(w);
+      document.getElementById('fe-preview-img').src = coverSrc;
+      document.getElementById('fe-title').value = w.title || '';
+      document.getElementById('fe-year').value = w.year || '';
+      document.getElementById('fe-desc').value = w.description || '';
+      document.getElementById('fe-published').checked = Boolean(w.published);
+
+      const selectedTabs = w.tabs || [];
+      const galleryTabs = state.tabs.filter(t => t.type === 'gallery' && t.id !== 'all');
+      document.getElementById('fe-tabs-list').innerHTML = galleryTabs.map(t => `
+        <label class="flex items-center gap-1.5 cursor-pointer">
+          <input type="checkbox" value="${t.id}" class="fe-tab-cb" ${selectedTabs.includes(t.id) ? 'checked' : ''} />
+          <span>${t.name}</span>
+        </label>
+      `).join('');
+
+      renderFocusAssets();
+      syncFocusPreview();
+      document.getElementById('focus-editor-modal').classList.add('open');
+      document.body.style.overflow = 'hidden';
+      StudioSound.lift();
+    };
+
+    window.closeImageFocusEditor = function() {
+      focusWorkId = null;
+      focusAssets = [];
+      focusTransform = null;
+      focusDeleteArmed = false;
+      document.getElementById('focus-editor-modal').classList.remove('open');
+      document.body.style.overflow = '';
+    };
+
+    window.resetFocusTransform = function() {
+      if (!focusTransform) return;
+      focusTransform = { rotate: 0, zoom: 1, offsetX: 0, offsetY: 0, aspect: 'auto', padding: 0 };
+      StudioSound.snap();
+      syncFocusPreview();
+    };
+
+    window.nudgeFocusRotate = function(delta) {
+      if (!focusTransform) return;
+      let next = focusTransform.rotate + delta;
+      if (next > 180) next -= 360;
+      if (next < -180) next += 360;
+      focusTransform.rotate = next;
+      StudioSound.snap();
+      syncFocusPreview();
+    };
+
+    window.onFocusRotateInput = function(raw) {
+      if (!focusTransform) return;
+      const res = snapValue(raw, [-180, -135, -90, -45, 0, 45, 90, 135, 180], 5);
+      if (res.snapped && focusTransform.rotate !== res.value) StudioSound.snap();
+      focusTransform.rotate = res.value;
+      syncFocusPreview();
+    };
+
+    window.onFocusZoomInput = function(raw) {
+      if (!focusTransform) return;
+      const res = snapValue(raw, [1, 1.25, 1.5, 2, 2.5], 0.05);
+      if (res.snapped && focusTransform.zoom !== res.value) StudioSound.snap();
+      focusTransform.zoom = Number(res.value.toFixed(2));
+      syncFocusPreview();
+    };
+
+    window.setFocusCanvasAspect = function(aspect) {
+      if (!focusTransform) return;
+      focusTransform.aspect = aspect;
+      StudioSound.snap();
+      syncFocusPreview();
+    };
+
+    window.setFocusPadding = function(px) {
+      if (!focusTransform) return;
+      focusTransform.padding = px;
+      StudioSound.snap();
+      syncFocusPreview();
+    };
+
+    function renderFocusAssets() {
+      const el = document.getElementById('fe-assets-list');
+      if (!el) return;
+      if (focusAssets.length === 0) {
+        el.innerHTML = '<p class="text-[11px] text-muted">No assets attached yet.</p>';
+        return;
+      }
+      el.innerHTML = focusAssets.map((a, i) => `
+        <div class="flex items-center justify-between gap-2 text-xs border border-hairline px-2.5 py-1.5">
+          <span class="font-mono-quiet text-[10px] text-muted uppercase">${a.type}</span>
+          <input type="text" value="${(a.caption || '').replace(/"/g, '&quot;')}" onchange="updateFocusAssetCaption(${i}, this.value)" class="flex-1 bg-transparent border-0 text-xs outline-none" placeholder="caption..." />
+          <button type="button" onclick="removeFocusAsset(${i})" class="quiet-link text-xs min-h-0 py-0">×</button>
+        </div>
+      `).join('');
+    }
+
+    window.updateFocusAssetCaption = function(index, value) {
+      if (focusAssets[index]) focusAssets[index].caption = value;
+    };
+
+    window.removeFocusAsset = function(index) {
+      focusAssets.splice(index, 1);
+      StudioSound.click();
+      renderFocusAssets();
+    };
+
+    window.handleAttachToFocusEditor = async function(e) {
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+      try {
+        notify('Attaching file(s)...');
+        for (const f of files) {
+          focusAssets.push(await fileToAsset(f));
+        }
+        renderFocusAssets();
+        StudioSound.save();
+        notify(`Attached ${files.length} file(s)`);
+      } catch {
+        notify('Could not attach file');
+      }
+      e.target.value = '';
+    };
+
+    window.handleFocusDeleteClick = function() {
+      if (!focusWorkId) return;
+      const btn = document.getElementById('fe-delete-btn');
+      if (!focusDeleteArmed) {
+        focusDeleteArmed = true;
+        if (btn) btn.textContent = 'confirm delete?';
+        StudioSound.click();
+        return;
+      }
+      const idToDelete = focusWorkId;
+      closeImageFocusEditor();
+      deleteWork(idToDelete);
+      StudioSound.drop();
+    };
+
+    function commitFocusEditorToWork() {
+      if (!focusWorkId) return null;
+      const idx = state.works.findIndex(w => w.id === focusWorkId);
+      if (idx < 0) return null;
+      const title = document.getElementById('fe-title').value.trim() || 'Untitled Study';
+      const year = document.getElementById('fe-year').value.trim();
+      const description = document.getElementById('fe-desc').value.trim();
+      const published = document.getElementById('fe-published').checked;
+      const tabs = Array.from(document.querySelectorAll('.fe-tab-cb:checked')).map(c => c.value);
+      const firstImg = focusAssets.find(a => a.type === 'image');
+
+      state.works[idx] = {
+        ...state.works[idx],
+        title, year, description, published, tabs,
+        assets: focusAssets,
+        transform: { ...focusTransform },
+        coverBlobId: firstImg?.blobId || (firstImg?.url ? null : state.works[idx].coverBlobId),
+        coverUrl: firstImg?.url || state.works[idx].coverUrl,
+        coverDemo: (firstImg?.url || firstImg?.blobId) ? null : (firstImg?.demo || state.works[idx].coverDemo)
+      };
+      return state.works[idx];
+    }
+
+    window.saveFocusEditor = async function() {
+      const updated = commitFocusEditorToWork();
+      if (!updated) return;
+      closeImageFocusEditor();
+      StudioSound.save();
+      renderGallery();
+      if (isStudioOpen) renderStudioWorks();
+      await saveAll();
+      notify('Artwork updated');
+    };
+
+    window.enterThumbnailModeFromEditor = async function() {
+      const updated = commitFocusEditorToWork();
+      const id = updated ? updated.id : focusWorkId;
+      closeImageFocusEditor();
+      await saveAll();
+      if (id) enterThumbnailMode(id);
+    };
+
+    // Focus Editor stage drag-to-pan with center snap guides
+    (function initFocusStagePan() {
+      const stage = document.getElementById('fe-stage');
+      if (!stage) return;
+      let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+
+      stage.addEventListener('pointerdown', (e) => {
+        if (!focusTransform) return;
+        dragging = true;
+        sx = e.clientX;
+        sy = e.clientY;
+        ox = focusTransform.offsetX;
+        oy = focusTransform.offsetY;
+        stage.style.cursor = 'grabbing';
+        stage.setPointerCapture?.(e.pointerId);
+      });
+
+      stage.addEventListener('pointermove', (e) => {
+        if (!dragging || !focusTransform) return;
+        const rect = stage.getBoundingClientRect();
+        const dx = ((e.clientX - sx) / Math.max(120, rect.width)) * 100;
+        const dy = ((e.clientY - sy) / Math.max(120, rect.height)) * 100;
+        let nx = Math.max(-45, Math.min(45, ox + dx));
+        let ny = Math.max(-45, Math.min(45, oy + dy));
+
+        const snapX = Math.abs(nx) < 2.2;
+        const snapY = Math.abs(ny) < 2.2;
+        if (snapX) {
+          if (focusTransform.offsetX !== 0) StudioSound.snap();
+          nx = 0;
+        }
+        if (snapY) {
+          if (focusTransform.offsetY !== 0) StudioSound.snap();
+          ny = 0;
+        }
+        document.getElementById('fe-guide-v')?.classList.toggle('active', snapX);
+        document.getElementById('fe-guide-h')?.classList.toggle('active', snapY);
+
+        focusTransform.offsetX = Number(nx.toFixed(1));
+        focusTransform.offsetY = Number(ny.toFixed(1));
+        syncFocusPreview();
+      });
+
+      const endPan = () => {
+        if (!dragging) return;
+        dragging = false;
+        stage.style.cursor = 'grab';
+        document.getElementById('fe-guide-v')?.classList.remove('active');
+        document.getElementById('fe-guide-h')?.classList.remove('active');
+      };
+      stage.addEventListener('pointerup', endPan);
+      stage.addEventListener('pointercancel', endPan);
+    })();
+
+    // =========================================================================
+    // INLINE THUMBNAIL MODE (YELLOW BORDER DIRECTLY ON MAIN GALLERY)
+    // =========================================================================
+    function syncThumbBarUI() {
+      const w = state.works.find(x => x.id === activeThumbnailWorkId);
+      const bar = document.getElementById('thumb-edit-bar');
+      if (!w || !bar) {
+        bar?.classList.add('hidden');
+        return;
+      }
+      bar.classList.remove('hidden');
+      const t = getWorkTransform(w);
+      document.getElementById('tb-work-title').textContent = w.title || 'Thumbnail';
+      document.getElementById('tb-zoom').value = t.zoom;
+      document.getElementById('tb-zoom-val').textContent = `${t.zoom.toFixed(2)}×`;
+
+      document.querySelectorAll('.tb-span-btn').forEach(b => b.classList.toggle('active', b.dataset.ts === (w.span || '1')));
+      document.querySelectorAll('.tb-frame-btn').forEach(b => b.classList.toggle('active', b.dataset.tf === (w.framing || 'natural')));
+
+      const imgAssets = (w.assets || []).filter(a => a.type === 'image');
+      document.getElementById('tb-next-cover-btn')?.classList.toggle('hidden', imgAssets.length <= 1);
+    }
+
+    window.enterThumbnailMode = async function(workId) {
+      const w = state.works.find(x => x.id === workId);
+      if (!w) return;
+      if (isStudioOpen) closeStudioDrawer();
+
+      // Switch to a gallery tab containing this work if currently on Resume/Note
+      const curTab = state.tabs.find(t => t.id === activeTabId);
+      if (!curTab || curTab.type !== 'gallery' || (activeTabId !== 'all' && !(w.tabs || []).includes(activeTabId))) {
+        activeTabId = 'all';
+      }
+
+      activeThumbnailWorkId = workId;
+      selectTab(activeTabId);
+      await renderGallery();
+      syncThumbBarUI();
+      StudioSound.lift();
+
+      const targetEl = document.querySelector(`#gallery-container .art-item[data-work-id="${workId}"]`);
+      targetEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+
+    window.exitThumbnailMode = async function() {
+      if (!activeThumbnailWorkId) return;
+      activeThumbnailWorkId = null;
+      document.getElementById('thumb-edit-bar')?.classList.add('hidden');
+      StudioSound.save();
+      await renderGallery();
+      if (isStudioOpen) renderStudioWorks();
+      await saveAll();
+      notify('Thumbnail framing saved');
+    };
+
+    window.reopenEditorFromThumbnail = function() {
+      const id = activeThumbnailWorkId;
+      activeThumbnailWorkId = null;
+      document.getElementById('thumb-edit-bar')?.classList.add('hidden');
+      renderGallery();
+      if (id) openImageFocusEditor(id);
+    };
+
+    function bindInlineThumbnailGestures(frame, workId) {
+      const pointers = new Map();
+      let panStartX = 0, panStartY = 0, origOX = 0, origOY = 0;
+      let pinchStartDist = 0, pinchStartZoom = 1;
+
+      const updateCardDom = (w) => {
+        const img = frame.querySelector('img');
+        applyWorkTransformToImg(img, frame, getWorkTransform(w));
+        syncThumbBarUI();
+      };
+
+      frame.addEventListener('pointerdown', (e) => {
+        const w = state.works.find(x => x.id === workId);
+        if (!w) return;
+        e.preventDefault();
+        frame.setPointerCapture?.(e.pointerId);
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        const t = getWorkTransform(w);
+        if (pointers.size === 1) {
+          panStartX = e.clientX;
+          panStartY = e.clientY;
+          origOX = t.offsetX;
+          origOY = t.offsetY;
+        } else if (pointers.size === 2) {
+          const [p1, p2] = Array.from(pointers.values());
+          pinchStartDist = Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1;
+          pinchStartZoom = t.zoom;
+        }
+      });
+
+      frame.addEventListener('pointermove', (e) => {
+        if (!pointers.has(e.pointerId)) return;
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        const w = state.works.find(x => x.id === workId);
+        if (!w) return;
+        if (!w.transform) w.transform = getWorkTransform(w);
+
+        if (pointers.size === 1) {
+          const rect = frame.getBoundingClientRect();
+          const dx = ((e.clientX - panStartX) / Math.max(100, rect.width)) * 100;
+          const dy = ((e.clientY - panStartY) / Math.max(100, rect.height)) * 100;
+          let nx = Math.max(-45, Math.min(45, origOX + dx));
+          let ny = Math.max(-45, Math.min(45, origOY + dy));
+
+          const snapX = Math.abs(nx) < 2.2;
+          const snapY = Math.abs(ny) < 2.2;
+          if (snapX) {
+            if (w.transform.offsetX !== 0) StudioSound.snap();
+            nx = 0;
+          }
+          if (snapY) {
+            if (w.transform.offsetY !== 0) StudioSound.snap();
+            ny = 0;
+          }
+          frame.querySelector('#thumb-guide-v')?.classList.toggle('active', snapX);
+          frame.querySelector('#thumb-guide-h')?.classList.toggle('active', snapY);
+          w.transform.offsetX = Number(nx.toFixed(1));
+          w.transform.offsetY = Number(ny.toFixed(1));
+          updateCardDom(w);
+        } else if (pointers.size === 2) {
+          const [p1, p2] = Array.from(pointers.values());
+          const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1;
+          const rawZoom = Math.max(1, Math.min(2.5, pinchStartZoom * (dist / pinchStartDist)));
+          const res = snapValue(rawZoom, [1, 1.25, 1.5, 2, 2.5], 0.05);
+          if (res.snapped && w.transform.zoom !== res.value) StudioSound.snap();
+          w.transform.zoom = Number(res.value.toFixed(2));
+          updateCardDom(w);
+        }
+      });
+
+      const endPtr = (e) => {
+        pointers.delete(e.pointerId);
+        if (pointers.size === 0) {
+          frame.querySelector('#thumb-guide-v')?.classList.remove('active');
+          frame.querySelector('#thumb-guide-h')?.classList.remove('active');
+          saveAll();
+        }
+      };
+      frame.addEventListener('pointerup', endPtr);
+      frame.addEventListener('pointercancel', endPtr);
+
+      frame.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const w = state.works.find(x => x.id === workId);
+        if (!w) return;
+        if (!w.transform) w.transform = getWorkTransform(w);
+        const next = Math.max(1, Math.min(2.5, w.transform.zoom + (e.deltaY < 0 ? 0.08 : -0.08)));
+        const res = snapValue(next, [1, 1.25, 1.5, 2, 2.5], 0.05);
+        if (res.snapped && w.transform.zoom !== res.value) StudioSound.snap();
+        w.transform.zoom = Number(res.value.toFixed(2));
+        updateCardDom(w);
+        saveAll();
+      }, { passive: false });
+    }
+
+    window.onThumbZoomInput = function(raw) {
+      const w = state.works.find(x => x.id === activeThumbnailWorkId);
+      if (!w) return;
+      if (!w.transform) w.transform = getWorkTransform(w);
+      const res = snapValue(raw, [1, 1.25, 1.5, 2, 2.5], 0.05);
+      if (res.snapped && w.transform.zoom !== res.value) StudioSound.snap();
+      w.transform.zoom = Number(res.value.toFixed(2));
+      const frame = document.querySelector(`#gallery-container .art-item[data-work-id="${w.id}"] .art-frame`);
+      applyWorkTransformToImg(frame?.querySelector('img'), frame, w.transform);
+      syncThumbBarUI();
+      saveAll();
+    };
+
+    window.centerThumbOffset = function() {
+      const w = state.works.find(x => x.id === activeThumbnailWorkId);
+      if (!w) return;
+      if (!w.transform) w.transform = getWorkTransform(w);
+      w.transform.offsetX = 0;
+      w.transform.offsetY = 0;
+      StudioSound.snap();
+      const frame = document.querySelector(`#gallery-container .art-item[data-work-id="${w.id}"] .art-frame`);
+      applyWorkTransformToImg(frame?.querySelector('img'), frame, w.transform);
+      saveAll();
+    };
+
+    window.setThumbSpan = async function(span) {
+      const w = state.works.find(x => x.id === activeThumbnailWorkId);
+      if (!w) return;
+      w.span = span;
+      StudioSound.snap();
+      await renderGallery();
+      syncThumbBarUI();
+      saveAll();
+    };
+
+    window.setThumbFraming = async function(framing) {
+      const w = state.works.find(x => x.id === activeThumbnailWorkId);
+      if (!w) return;
+      w.framing = framing;
+      StudioSound.snap();
+      await renderGallery();
+      syncThumbBarUI();
+      saveAll();
+    };
+
+    window.handleThumbCoverUpload = async function(e) {
+      const f = e.target.files?.[0];
+      const w = state.works.find(x => x.id === activeThumbnailWorkId);
+      if (!f || !w) return;
+      try {
+        notify('Uploading new thumbnail cover...');
+        const asset = await fileToAsset(f);
+        w.coverBlobId = asset.blobId || null;
+        w.coverUrl = asset.url || null;
+        w.coverDemo = null;
+        StudioSound.save();
+        await renderGallery();
+        syncThumbBarUI();
+        await saveAll();
+        notify('Thumbnail cover updated');
+      } catch {
+        notify('Could not upload cover image');
+      }
+      e.target.value = '';
+    };
+
+    window.cycleThumbCover = async function() {
+      const w = state.works.find(x => x.id === activeThumbnailWorkId);
+      if (!w) return;
+      const imgs = (w.assets || []).filter(a => a.type === 'image');
+      if (imgs.length <= 1) return;
+      const curIdx = imgs.findIndex(a =>
+        (a.url && a.url === w.coverUrl) ||
+        (a.blobId && a.blobId === w.coverBlobId) ||
+        (a.demo && w.coverDemo && a.demo.kind === w.coverDemo.kind)
+      );
+      const next = imgs[(curIdx + 1) % imgs.length];
+      w.coverUrl = next.url || null;
+      w.coverBlobId = next.blobId || null;
+      w.coverDemo = next.demo || null;
+      StudioSound.snap();
+      await renderGallery();
+      syncThumbBarUI();
+      saveAll();
+    };
+
+    // =========================================================================
+    // NEW TAB / PAGE MODAL (TRIGGERED BY + IN STUDIO MODE)
+    // =========================================================================
+    window.openNewTabModal = function() {
+      newTabDraft = { type: 'gallery', defaultLayout: 'masonry' };
+      document.getElementById('nt-name').value = '';
+      document.getElementById('nt-content').value = '';
+      document.getElementById('nt-visible').checked = true;
+      setNewTabType('gallery');
+      setNewTabLayout('masonry');
+      document.getElementById('new-tab-modal').classList.add('open');
+      StudioSound.lift();
+      setTimeout(() => document.getElementById('nt-name')?.focus(), 50);
+    };
+
+    window.closeNewTabModal = function() {
+      document.getElementById('new-tab-modal').classList.remove('open');
+    };
+
+    window.setNewTabType = function(type) {
+      newTabDraft.type = type;
+      document.querySelectorAll('.nt-type-btn').forEach(b => b.classList.toggle('active', b.dataset.ntt === type));
+      document.getElementById('nt-layout-wrap').classList.toggle('hidden', type !== 'gallery');
+      document.getElementById('nt-content-wrap').classList.toggle('hidden', type === 'resume');
+      document.getElementById('nt-content-label').textContent = type === 'note' ? 'Page Text' : 'Optional Intro Note';
+      StudioSound.click();
+    };
+
+    window.setNewTabLayout = function(layout) {
+      newTabDraft.defaultLayout = layout;
+      document.querySelectorAll('.nt-layout-btn').forEach(b => b.classList.toggle('active', b.dataset.ntl === layout));
+      StudioSound.click();
+    };
+
+    window.createTabFromModal = async function() {
+      const name = document.getElementById('nt-name').value.trim();
+      if (!name) {
+        notify('Enter a page name first');
+        return;
+      }
+      const id = 'tab-' + Date.now();
+      state.tabs.push({
+        id,
+        name,
+        type: newTabDraft.type,
+        defaultLayout: newTabDraft.defaultLayout,
+        visible: document.getElementById('nt-visible').checked,
+        content: document.getElementById('nt-content').value.trim()
+      });
+      closeNewTabModal();
+      StudioSound.save();
+      renderTabs();
+      if (isStudioOpen) renderStudioTabs();
+      selectTab(id);
+      await saveAll();
+      notify(`Created page: ${name}`);
+    };
+
+    // =========================================================================
     // 12. STUDIO: PROFILE, RESUME, TABS & BACKUP
     // =========================================================================
     window.updateProfileField = function(key, val) {
@@ -3223,6 +4609,8 @@
             document.getElementById('st-avatar-preview').innerHTML = `<img src="${url}" class="w-full h-full object-cover" />`;
             renderProfile();
             await saveAll();
+            StudioSound.save();
+            e.target.value = '';
             notify('Profile image updated');
             return;
           }
@@ -3244,9 +4632,13 @@
           document.getElementById('st-avatar-preview').innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover" />`;
           renderProfile();
           saveAll();
+          StudioSound.save();
+          notify('Profile image updated');
         };
         img.src = tmp;
+        e.target.value = '';
       } catch (err) {
+        e.target.value = '';
         notify('Could not upload profile image');
       }
     };
@@ -3505,11 +4897,16 @@
     }
 
     window.addEventListener('keydown', (e) => {
-      if (document.getElementById('lightbox').classList.contains('open')) {
+      if (document.getElementById('focus-editor-modal').classList.contains('open')) {
+        if (e.key === 'Escape') closeImageFocusEditor();
+      } else if (document.getElementById('new-tab-modal').classList.contains('open')) {
+        if (e.key === 'Escape') closeNewTabModal();
+      } else if (document.getElementById('lightbox').classList.contains('open')) {
         if (e.key === 'Escape') closeLightbox();
         if (e.key === 'ArrowLeft') stepLightbox(-1);
         if (e.key === 'ArrowRight') stepLightbox(1);
       } else if (e.key === 'Escape') {
+        if (activeThumbnailWorkId) exitThumbnailMode();
         closeAuthModal();
         closeStudioDrawer();
       }
