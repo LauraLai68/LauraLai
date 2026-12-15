@@ -471,6 +471,33 @@
       border-color: #E2BE4A;
       box-shadow: 0 0 0 1px rgba(226, 190, 74, 0.5);
     }
+    .fe-crop-grid {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+      opacity: 0.3;
+      transition: opacity 0.15s ease;
+    }
+    .fe-frame-box.is-adjusting .fe-crop-grid {
+      opacity: 0.85;
+    }
+    .fe-crop-grid-v,
+    .fe-crop-grid-h {
+      position: absolute;
+      background-color: rgba(255, 255, 255, 0.72);
+      mix-blend-mode: difference;
+    }
+    .fe-crop-grid-v {
+      top: 0;
+      bottom: 0;
+      width: 1px;
+    }
+    .fe-crop-grid-h {
+      left: 0;
+      right: 0;
+      height: 1px;
+    }
     .fe-clip {
       position: relative;
       width: 100%;
@@ -1373,6 +1400,12 @@
                   <div id="fe-crop-inner" class="fe-crop-inner">
                     <img id="fe-preview-img" src="" alt="" class="art-rot-img" />
                   </div>
+                </div>
+                <div id="fe-crop-grid" class="fe-crop-grid" aria-hidden="true">
+                  <span class="fe-crop-grid-v" style="left: 33.3333%;"></span>
+                  <span class="fe-crop-grid-v" style="left: 66.6667%;"></span>
+                  <span class="fe-crop-grid-h" style="top: 33.3333%;"></span>
+                  <span class="fe-crop-grid-h" style="top: 66.6667%;"></span>
                 </div>
                 <div id="fe-guide-h" class="snap-guide-h"></div>
                 <div id="fe-guide-v" class="snap-guide-v"></div>
@@ -2374,6 +2407,7 @@
       focusRedoStack.push(cloneFocusSnapshot());
       focusTransform = prev.transform;
       focusAssets = prev.assets;
+      focusPreRotateCrop = null;
       StudioSound.undo();
       renderFocusAssets();
       syncFocusPreview();
@@ -2387,6 +2421,7 @@
       focusUndoStack.push(cloneFocusSnapshot());
       focusTransform = next.transform;
       focusAssets = next.assets;
+      focusPreRotateCrop = null;
       StudioSound.redo();
       renderFocusAssets();
       syncFocusPreview();
@@ -2918,17 +2953,17 @@
 
     function getWorkTransform(w) {
       const t = w?.transform || {};
-      let cropTop = Math.max(0, Math.min(0.85, Number(t.cropTop) || 0));
-      let cropRight = Math.max(0, Math.min(0.85, Number(t.cropRight) || 0));
-      let cropBottom = Math.max(0, Math.min(0.85, Number(t.cropBottom) || 0));
-      let cropLeft = Math.max(0, Math.min(0.85, Number(t.cropLeft) || 0));
-      if (cropLeft + cropRight > 0.85) {
-        const scaleX = 0.85 / (cropLeft + cropRight);
+      let cropTop = Math.max(0, Math.min(0.94, Number(t.cropTop) || 0));
+      let cropRight = Math.max(0, Math.min(0.94, Number(t.cropRight) || 0));
+      let cropBottom = Math.max(0, Math.min(0.94, Number(t.cropBottom) || 0));
+      let cropLeft = Math.max(0, Math.min(0.94, Number(t.cropLeft) || 0));
+      if (cropLeft + cropRight > 0.94) {
+        const scaleX = 0.94 / (cropLeft + cropRight);
         cropLeft = Number((cropLeft * scaleX).toFixed(4));
         cropRight = Number((cropRight * scaleX).toFixed(4));
       }
-      if (cropTop + cropBottom > 0.85) {
-        const scaleY = 0.85 / (cropTop + cropBottom);
+      if (cropTop + cropBottom > 0.94) {
+        const scaleY = 0.94 / (cropTop + cropBottom);
         cropTop = Number((cropTop * scaleY).toFixed(4));
         cropBottom = Number((cropBottom * scaleY).toFixed(4));
       }
@@ -2957,6 +2992,420 @@
       return { rotW, rotH, rotRatio: rotW / rotH };
     }
 
+    function getRotTrig(rotateDeg) {
+      const deg = Number(rotateDeg) || 0;
+      const rad = deg * Math.PI / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      return { deg, rad, cos, sin, absCos: Math.abs(cos), absSin: Math.abs(sin) };
+    }
+
+    function getEffectiveHalfDims(natRatio, rotateDeg) {
+      const r = Math.max(0.1, Number(natRatio) || 1);
+      const { absCos, absSin } = getRotTrig(rotateDeg);
+      const isOblique = absCos > 1e-6 && absSin > 1e-6;
+      const eps = isOblique ? 0.003 * Math.min(r, 1) : 0;
+      return {
+        r,
+        halfW: Math.max(0.05, r / 2 - eps),
+        halfH: Math.max(0.05, 0.5 - eps)
+      };
+    }
+
+    function cropFracsToRect(t, natRatio, rotateDeg = t?.rotate) {
+      const { rotW, rotH } = getRotatedBounds(natRatio, rotateDeg);
+      let l = Math.max(0, Math.min(0.94, Number(t?.cropLeft) || 0));
+      let r = Math.max(0, Math.min(0.94, Number(t?.cropRight) || 0));
+      let tp = Math.max(0, Math.min(0.94, Number(t?.cropTop) || 0));
+      let b = Math.max(0, Math.min(0.94, Number(t?.cropBottom) || 0));
+      if (l + r > 0.94) {
+        const s = 0.94 / (l + r);
+        l *= s; r *= s;
+      }
+      if (tp + b > 0.94) {
+        const s = 0.94 / (tp + b);
+        tp *= s; b *= s;
+      }
+      const x1 = -rotW / 2 + l * rotW;
+      const x2 = rotW / 2 - r * rotW;
+      const y1 = -rotH / 2 + tp * rotH;
+      const y2 = rotH / 2 - b * rotH;
+      return {
+        x1, x2, y1, y2,
+        cx: (x1 + x2) / 2,
+        cy: (y1 + y2) / 2,
+        w: Math.max(0.01, x2 - x1),
+        h: Math.max(0.01, y2 - y1),
+        rotW, rotH
+      };
+    }
+
+    function rectToCropFracs(rect, natRatio, rotateDeg) {
+      const { rotW, rotH } = getRotatedBounds(natRatio, rotateDeg);
+      const clampFrac = (v) => {
+        const c = Math.max(0, Math.min(0.94, v));
+        return c < 0.0005 ? 0 : Number(c.toFixed(4));
+      };
+      let cropLeft = clampFrac((rect.x1 + rotW / 2) / rotW);
+      let cropRight = clampFrac((rotW / 2 - rect.x2) / rotW);
+      let cropTop = clampFrac((rect.y1 + rotH / 2) / rotH);
+      let cropBottom = clampFrac((rotH / 2 - rect.y2) / rotH);
+      if (cropLeft + cropRight > 0.94) {
+        const s = 0.94 / (cropLeft + cropRight);
+        cropLeft = clampFrac(cropLeft * s);
+        cropRight = clampFrac(cropRight * s);
+      }
+      if (cropTop + cropBottom > 0.94) {
+        const s = 0.94 / (cropTop + cropBottom);
+        cropTop = clampFrac(cropTop * s);
+        cropBottom = clampFrac(cropBottom * s);
+      }
+      return { cropLeft, cropRight, cropTop, cropBottom };
+    }
+
+    function isPointInsideRotatedImage(x, y, natRatio, rotateDeg, tol = 1e-4) {
+      const { cos, sin } = getRotTrig(rotateDeg);
+      const { halfW, halfH } = getEffectiveHalfDims(natRatio, rotateDeg);
+      const u = x * cos + y * sin;
+      const v = -x * sin + y * cos;
+      return Math.abs(u) <= halfW + tol && Math.abs(v) <= halfH + tol;
+    }
+
+    function isRectInsideRotatedImage(rect, natRatio, rotateDeg, tol = 1e-4) {
+      return (
+        isPointInsideRotatedImage(rect.x1, rect.y1, natRatio, rotateDeg, tol) &&
+        isPointInsideRotatedImage(rect.x2, rect.y1, natRatio, rotateDeg, tol) &&
+        isPointInsideRotatedImage(rect.x1, rect.y2, natRatio, rotateDeg, tol) &&
+        isPointInsideRotatedImage(rect.x2, rect.y2, natRatio, rotateDeg, tol)
+      );
+    }
+
+    function getValidXRangeForY(y, natRatio, rotateDeg) {
+      const { cos, sin, absCos, absSin } = getRotTrig(rotateDeg);
+      const { halfW, halfH } = getEffectiveHalfDims(natRatio, rotateDeg);
+      const { rotW } = getRotatedBounds(natRatio, rotateDeg);
+      let minX = -rotW / 2;
+      let maxX = rotW / 2;
+      if (absCos > 1e-7) {
+        const c1 = (-y * sin) / cos;
+        const hw1 = halfW / absCos;
+        minX = Math.max(minX, c1 - hw1);
+        maxX = Math.min(maxX, c1 + hw1);
+      } else if (Math.abs(y * sin) > halfW + 1e-6) {
+        return { min: 0, max: 0, empty: true };
+      }
+      if (absSin > 1e-7) {
+        const c2 = (y * cos) / sin;
+        const hw2 = halfH / absSin;
+        minX = Math.max(minX, c2 - hw2);
+        maxX = Math.min(maxX, c2 + hw2);
+      } else if (Math.abs(y * cos) > halfH + 1e-6) {
+        return { min: 0, max: 0, empty: true };
+      }
+      return { min: minX, max: maxX, empty: minX > maxX };
+    }
+
+    function getValidYRangeForX(x, natRatio, rotateDeg) {
+      const { cos, sin, absCos, absSin } = getRotTrig(rotateDeg);
+      const { halfW, halfH } = getEffectiveHalfDims(natRatio, rotateDeg);
+      const { rotH } = getRotatedBounds(natRatio, rotateDeg);
+      let minY = -rotH / 2;
+      let maxY = rotH / 2;
+      if (absSin > 1e-7) {
+        const c1 = (-x * cos) / sin;
+        const hh1 = halfW / absSin;
+        minY = Math.max(minY, c1 - hh1);
+        maxY = Math.min(maxY, c1 + hh1);
+      } else if (Math.abs(x * cos) > halfW + 1e-6) {
+        return { min: 0, max: 0, empty: true };
+      }
+      if (absCos > 1e-7) {
+        const c2 = (x * sin) / cos;
+        const hh2 = halfH / absCos;
+        minY = Math.max(minY, c2 - hh2);
+        maxY = Math.min(maxY, c2 + hh2);
+      } else if (Math.abs(x * sin) > halfH + 1e-6) {
+        return { min: 0, max: 0, empty: true };
+      }
+      return { min: minY, max: maxY, empty: minY > maxY };
+    }
+
+    function fitRectInsideRotatedImage(cx, cy, w, h, natRatio, rotateDeg) {
+      const { cos, sin, absCos, absSin } = getRotTrig(rotateDeg);
+      const { halfW, halfH } = getEffectiveHalfDims(natRatio, rotateDeg);
+      const { rotW, rotH } = getRotatedBounds(natRatio, rotateDeg);
+      const minSide = 0.08 * Math.min(2 * halfW, 2 * halfH);
+
+      const reqW = Math.max(minSide, Number(w) || minSide);
+      const reqH = Math.max(minSide, Number(h) || minSide);
+
+      const k = Math.min(
+        1,
+        (2 * halfW) / Math.max(1e-6, reqW * absCos + reqH * absSin),
+        (2 * halfH) / Math.max(1e-6, reqW * absSin + reqH * absCos)
+      );
+      let fw = reqW * k;
+      let fh = reqH * k;
+
+      if (fw < minSide) {
+        fw = minSide;
+        const limH1 = absSin > 1e-6 ? (2 * halfW - fw * absCos) / absSin : Infinity;
+        const limH2 = absCos > 1e-6 ? (2 * halfH - fw * absSin) / absCos : Infinity;
+        fh = Math.max(minSide, Math.min(fh, limH1, limH2));
+      }
+      if (fh < minSide) {
+        fh = minSide;
+        const limW1 = absCos > 1e-6 ? (2 * halfW - fh * absSin) / absCos : Infinity;
+        const limW2 = absSin > 1e-6 ? (2 * halfH - fh * absCos) / absSin : Infinity;
+        fw = Math.max(minSide, Math.min(fw, limW1, limW2));
+      }
+
+      const maxU = Math.max(0, halfW - (fw * absCos + fh * absSin) / 2);
+      const maxV = Math.max(0, halfH - (fw * absSin + fh * absCos) / 2);
+      const uc = Math.max(-maxU, Math.min(maxU, (Number(cx) || 0) * cos + (Number(cy) || 0) * sin));
+      const vc = Math.max(-maxV, Math.min(maxV, -(Number(cx) || 0) * sin + (Number(cy) || 0) * cos));
+      const fcx = uc * cos - vc * sin;
+      const fcy = uc * sin + vc * cos;
+
+      const x1 = fcx - fw / 2;
+      const x2 = fcx + fw / 2;
+      const y1 = fcy - fh / 2;
+      const y2 = fcy + fh / 2;
+      return { x1, x2, y1, y2, cx: fcx, cy: fcy, w: fw, h: fh, rotW, rotH };
+    }
+
+    function getMaxInscribedRect(targetAspect, natRatio, rotateDeg) {
+      const { absCos, absSin } = getRotTrig(rotateDeg);
+      const { halfW, halfH } = getEffectiveHalfDims(natRatio, rotateDeg);
+      const { rotW, rotH } = getRotatedBounds(natRatio, rotateDeg);
+      const A = Math.max(0.15, Math.min(6, Number(targetAspect) || 1));
+      const fh = Math.min(
+        (2 * halfW) / Math.max(1e-6, A * absCos + absSin),
+        (2 * halfH) / Math.max(1e-6, A * absSin + absCos)
+      );
+      const fw = A * fh;
+      return {
+        x1: -fw / 2, x2: fw / 2,
+        y1: -fh / 2, y2: fh / 2,
+        cx: 0, cy: 0, w: fw, h: fh, rotW, rotH
+      };
+    }
+
+    function isUncroppedAtAngle(t, natRatio) {
+      if (!t) return true;
+      const { rad, absCos, absSin } = getRotTrig(t.rotate);
+      const isOrtho = absCos < 1e-6 || absSin < 1e-6;
+      if (isOrtho) {
+        return (t.cropLeft < 0.005 && t.cropRight < 0.005 && t.cropTop < 0.005 && t.cropBottom < 0.005);
+      }
+      const r = Math.max(0.1, Number(natRatio) || 1);
+      const autoAspect = Math.pow(r, Math.cos(2 * rad));
+      const maxRect = getMaxInscribedRect(autoAspect, r, t.rotate);
+      const expected = rectToCropFracs(maxRect, r, t.rotate);
+      return (
+        Math.abs((t.cropLeft || 0) - expected.cropLeft) <= 0.015 &&
+        Math.abs((t.cropRight || 0) - expected.cropRight) <= 0.015 &&
+        Math.abs((t.cropTop || 0) - expected.cropTop) <= 0.015 &&
+        Math.abs((t.cropBottom || 0) - expected.cropBottom) <= 0.015
+      );
+    }
+
+    function inscribeCropForRotation(preCrop, natRatio, targetRotateDeg) {
+      const r = Math.max(0.1, Number(natRatio) || 1);
+      const { rad, absCos, absSin } = getRotTrig(targetRotateDeg);
+      if (!preCrop || preCrop.wasFull) {
+        if (absCos < 1e-6 || absSin < 1e-6) {
+          const { rotW, rotH } = getRotatedBounds(r, targetRotateDeg);
+          return {
+            x1: -rotW / 2, x2: rotW / 2,
+            y1: -rotH / 2, y2: rotH / 2,
+            cx: 0, cy: 0, w: rotW, h: rotH, rotW, rotH
+          };
+        }
+        return getMaxInscribedRect(Math.pow(r, Math.cos(2 * rad)), r, targetRotateDeg);
+      }
+      return fitRectInsideRotatedImage(preCrop.cx, preCrop.cy, preCrop.w, preCrop.h, r, targetRotateDeg);
+    }
+
+    function ensureCropInsideRotatedImage(t, natRatio) {
+      if (!t || !t.rotate) return t;
+      const r = Math.max(0.1, Number(natRatio) || 1);
+      const rect = cropFracsToRect(t, r, t.rotate);
+      if (isRectInsideRotatedImage(rect, r, t.rotate, 2e-3)) return t;
+      const fitted = fitRectInsideRotatedImage(rect.cx, rect.cy, rect.w, rect.h, r, t.rotate);
+      const fracs = rectToCropFracs(fitted, r, t.rotate);
+      return { ...t, ...fracs };
+    }
+
+    function clampEdgeDragRect(edge, dx, dy, baseRect, natRatio, rotateDeg) {
+      const r = Math.max(0.1, Number(natRatio) || 1);
+      const { halfW, halfH } = getEffectiveHalfDims(r, rotateDeg);
+      const minSide = 0.08 * Math.min(2 * halfW, 2 * halfH);
+      let { x1, x2, y1, y2, rotW, rotH } = baseRect;
+      let snapped = false;
+
+      if (edge === 'e' || edge === 'w') {
+        const rTop = getValidXRangeForY(y1, r, rotateDeg);
+        const rBot = getValidXRangeForY(y2, r, rotateDeg);
+        const minValid = Math.max(rTop.min, rBot.min);
+        const maxValid = Math.min(rTop.max, rBot.max);
+        if (edge === 'e') {
+          const lo = Math.min(maxValid, x1 + minSide);
+          const hi = Math.max(lo, maxValid);
+          let nx = Math.max(lo, Math.min(hi, x2 + dx));
+          if (Math.abs(nx - hi) <= 0.02 * rotW) {
+            nx = hi;
+            snapped = true;
+          } else {
+            const baseH = y2 - y1;
+            for (const targetR of [r, 1 / r, 1, 0.8, 0.75, 4 / 3, 16 / 9]) {
+              const cand = x1 + targetR * baseH;
+              if (cand >= lo && cand <= hi && Math.abs(nx - cand) <= 0.04 * baseH) {
+                nx = cand;
+                snapped = true;
+                break;
+              }
+            }
+          }
+          x2 = nx;
+        } else {
+          const hi = Math.max(minValid, x2 - minSide);
+          const lo = Math.min(hi, minValid);
+          let nx = Math.max(lo, Math.min(hi, x1 + dx));
+          if (Math.abs(nx - lo) <= 0.02 * rotW) {
+            nx = lo;
+            snapped = true;
+          } else {
+            const baseH = y2 - y1;
+            for (const targetR of [r, 1 / r, 1, 0.8, 0.75, 4 / 3, 16 / 9]) {
+              const cand = x2 - targetR * baseH;
+              if (cand >= lo && cand <= hi && Math.abs(nx - cand) <= 0.04 * baseH) {
+                nx = cand;
+                snapped = true;
+                break;
+              }
+            }
+          }
+          x1 = nx;
+        }
+      } else {
+        const rLeft = getValidYRangeForX(x1, r, rotateDeg);
+        const rRight = getValidYRangeForX(x2, r, rotateDeg);
+        const minValid = Math.max(rLeft.min, rRight.min);
+        const maxValid = Math.min(rLeft.max, rRight.max);
+        if (edge === 's') {
+          const lo = Math.min(maxValid, y1 + minSide);
+          const hi = Math.max(lo, maxValid);
+          let ny = Math.max(lo, Math.min(hi, y2 + dy));
+          if (Math.abs(ny - hi) <= 0.02 * rotH) {
+            ny = hi;
+            snapped = true;
+          } else {
+            const baseW = x2 - x1;
+            for (const targetR of [r, 1 / r, 1, 0.8, 0.75, 4 / 3, 16 / 9]) {
+              const cand = y1 + baseW / targetR;
+              if (cand >= lo && cand <= hi && Math.abs(ny - cand) <= 0.04 * (baseW / targetR)) {
+                ny = cand;
+                snapped = true;
+                break;
+              }
+            }
+          }
+          y2 = ny;
+        } else {
+          const hi = Math.max(minValid, y2 - minSide);
+          const lo = Math.min(hi, minValid);
+          let ny = Math.max(lo, Math.min(hi, y1 + dy));
+          if (Math.abs(ny - lo) <= 0.02 * rotH) {
+            ny = lo;
+            snapped = true;
+          } else {
+            const baseW = x2 - x1;
+            for (const targetR of [r, 1 / r, 1, 0.8, 0.75, 4 / 3, 16 / 9]) {
+              const cand = y2 - baseW / targetR;
+              if (cand >= lo && cand <= hi && Math.abs(ny - cand) <= 0.04 * (baseW / targetR)) {
+                ny = cand;
+                snapped = true;
+                break;
+              }
+            }
+          }
+          y1 = ny;
+        }
+      }
+
+      const rect = {
+        x1, x2, y1, y2,
+        cx: (x1 + x2) / 2,
+        cy: (y1 + y2) / 2,
+        w: Math.max(0.01, x2 - x1),
+        h: Math.max(0.01, y2 - y1),
+        rotW, rotH
+      };
+      return { rect, snapped };
+    }
+
+    function clampCornerDragRect(corner, dx, dy, baseRect, natRatio, rotateDeg) {
+      const r = Math.max(0.1, Number(natRatio) || 1);
+      const { cos, sin } = getRotTrig(rotateDeg);
+      const { halfW, halfH } = getEffectiveHalfDims(r, rotateDeg);
+      const minSide = 0.08 * Math.min(2 * halfW, 2 * halfH);
+      const isEast = corner.includes('e');
+      const isSouth = corner.includes('s');
+      const ax = isEast ? baseRect.x1 : baseRect.x2;
+      const ay = isSouth ? baseRect.y1 : baseRect.y2;
+      const rawX = (isEast ? baseRect.x2 : baseRect.x1) + dx;
+      const rawY = (isSouth ? baseRect.y2 : baseRect.y1) + dy;
+
+      const rx = getValidXRangeForY(ay, r, rotateDeg);
+      const ry = getValidYRangeForX(ax, r, rotateDeg);
+      let tx = isEast
+        ? Math.max(Math.min(rx.max, ax + minSide), Math.min(rx.max, rawX))
+        : Math.min(Math.max(rx.min, ax - minSide), Math.max(rx.min, rawX));
+      let ty = isSouth
+        ? Math.max(Math.min(ry.max, ay + minSide), Math.min(ry.max, rawY))
+        : Math.min(Math.max(ry.min, ay - minSide), Math.max(ry.min, rawY));
+
+      let snapped = (Math.abs(tx - (isEast ? rx.max : rx.min)) < 0.015 * baseRect.rotW) ||
+                    (Math.abs(ty - (isSouth ? ry.max : ry.min)) < 0.015 * baseRect.rotH);
+
+      if (!isPointInsideRotatedImage(tx, ty, r, rotateDeg, 1e-5)) {
+        const au = ax * cos + ay * sin;
+        const av = -ax * sin + ay * cos;
+        const tu = tx * cos + ty * sin;
+        const tv = -tx * sin + ty * cos;
+        const du = tu - au;
+        const dv = tv - av;
+        let tMax = 1;
+        if (du > 1e-9) tMax = Math.min(tMax, (halfW - au) / du);
+        else if (du < -1e-9) tMax = Math.min(tMax, (-halfW - au) / du);
+        if (dv > 1e-9) tMax = Math.min(tMax, (halfH - av) / dv);
+        else if (dv < -1e-9) tMax = Math.min(tMax, (-halfH - av) / dv);
+        tMax = Math.max(0, Math.min(1, tMax));
+        if (tMax < 0.999) snapped = true;
+        tx = ax + (tx - ax) * tMax;
+        ty = ay + (ty - ay) * tMax;
+      }
+
+      const x1 = Math.min(ax, tx);
+      const x2 = Math.max(ax, tx);
+      const y1 = Math.min(ay, ty);
+      const y2 = Math.max(ay, ty);
+      let rect = {
+        x1, x2, y1, y2,
+        cx: (x1 + x2) / 2,
+        cy: (y1 + y2) / 2,
+        w: x2 - x1,
+        h: y2 - y1,
+        rotW: baseRect.rotW,
+        rotH: baseRect.rotH
+      };
+      if (rect.w < minSide || rect.h < minSide) {
+        rect = fitRectInsideRotatedImage(rect.cx, rect.cy, Math.max(minSide, rect.w), Math.max(minSide, rect.h), r, rotateDeg);
+      }
+      return { rect, snapped };
+    }
+
     function hasCropOrRotate(t) {
       return Boolean(t.rotate || t.cropTop || t.cropRight || t.cropBottom || t.cropLeft);
     }
@@ -2974,9 +3423,10 @@
     }
 
     function applyCroppedRotatedLayout(wrapEl, innerEl, imgEl, natRatio, t, matchBoxRatio = null) {
-      const visW = Math.max(0.1, 1 - t.cropLeft - t.cropRight);
-      const visH = Math.max(0.1, 1 - t.cropTop - t.cropBottom);
-      const { rotRatio } = getRotatedBounds(natRatio, t.rotate);
+      const ct = ensureCropInsideRotatedImage(t, natRatio);
+      const visW = Math.max(0.06, 1 - ct.cropLeft - ct.cropRight);
+      const visH = Math.max(0.06, 1 - ct.cropTop - ct.cropBottom);
+      const { rotRatio } = getRotatedBounds(natRatio, ct.rotate);
       const croppedRatio = (rotRatio * visW) / visH;
 
       if (wrapEl) {
@@ -3006,10 +3456,10 @@
       if (innerEl) {
         innerEl.style.width = `${(1 / visW) * 100}%`;
         innerEl.style.height = `${(1 / visH) * 100}%`;
-        innerEl.style.left = `${-(t.cropLeft / visW) * 100}%`;
-        innerEl.style.top = `${-(t.cropTop / visH) * 100}%`;
+        innerEl.style.left = `${-(ct.cropLeft / visW) * 100}%`;
+        innerEl.style.top = `${-(ct.cropTop / visH) * 100}%`;
       }
-      positionRotatedImg(imgEl, natRatio, t.rotate);
+      positionRotatedImg(imgEl, natRatio, ct.rotate);
       return croppedRatio;
     }
 
@@ -3080,10 +3530,11 @@
         const mark = has3D ? '3d' : (hasVid ? 'video' : multiCount);
 
         const useRotCrop = hasCropOrRotate(t);
-        const visW = Math.max(0.1, 1 - t.cropLeft - t.cropRight);
-        const visH = Math.max(0.1, 1 - t.cropTop - t.cropBottom);
         const initNat = t.natRatio || 1;
-        const { rotRatio: initRotRatio } = getRotatedBounds(initNat, t.rotate);
+        const safeT = useRotCrop ? ensureCropInsideRotatedImage(t, initNat) : t;
+        const visW = Math.max(0.06, 1 - safeT.cropLeft - safeT.cropRight);
+        const visH = Math.max(0.06, 1 - safeT.cropTop - safeT.cropBottom);
+        const { rotRatio: initRotRatio } = getRotatedBounds(initNat, safeT.rotate);
         const initCroppedRatio = (initRotRatio * visW) / visH;
 
         let aspectStyle = '';
@@ -4045,10 +4496,11 @@
           const t = getWorkTransform(w);
           const isPrimaryImg = w.assets.indexOf(a) === 0;
           if (isPrimaryImg && hasCropOrRotate(t)) {
-            const visW = Math.max(0.1, 1 - t.cropLeft - t.cropRight);
-            const visH = Math.max(0.1, 1 - t.cropTop - t.cropBottom);
             const initNat = t.natRatio || 1;
-            const { rotRatio } = getRotatedBounds(initNat, t.rotate);
+            const safeT = ensureCropInsideRotatedImage(t, initNat);
+            const visW = Math.max(0.06, 1 - safeT.cropLeft - safeT.cropRight);
+            const visH = Math.max(0.06, 1 - safeT.cropTop - safeT.cropBottom);
+            const { rotRatio } = getRotatedBounds(initNat, safeT.rotate);
             const croppedRatio = (rotRatio * visW) / visH;
             block.innerHTML = `
               <div class="text-center overflow-auto">
@@ -4607,6 +5059,7 @@
     // 11B. CENTERED FOCUS EDITOR, INLINE THUMBNAIL MODE & NEW PAGE MODAL
     // =========================================================================
     let focusNatRatio = 1;
+    let focusPreRotateCrop = null;
 
     function snapValue(val, stops, threshold) {
       for (const s of stops) {
@@ -4636,9 +5089,9 @@
 
     function getFocusAspectPresetLabel(t) {
       if (!t) return 'original';
-      const visW = Math.max(0.1, 1 - t.cropLeft - t.cropRight);
-      const visH = Math.max(0.1, 1 - t.cropTop - t.cropBottom);
-      if (visW >= 0.995 && visH >= 0.995) return 'auto';
+      if (isUncroppedAtAngle(t, focusNatRatio)) return 'auto';
+      const visW = Math.max(0.06, 1 - t.cropLeft - t.cropRight);
+      const visH = Math.max(0.06, 1 - t.cropTop - t.cropBottom);
       const { rotRatio } = getRotatedBounds(focusNatRatio, t.rotate);
       const curRatio = (rotRatio * visW) / visH;
       const presets = [
@@ -4685,8 +5138,8 @@
 
       positionRotatedImg(ghostImg, focusNatRatio, focusTransform.rotate);
 
-      const visW = Math.max(0.1, 1 - focusTransform.cropLeft - focusTransform.cropRight);
-      const visH = Math.max(0.1, 1 - focusTransform.cropTop - focusTransform.cropBottom);
+      const visW = Math.max(0.06, 1 - focusTransform.cropLeft - focusTransform.cropRight);
+      const visH = Math.max(0.06, 1 - focusTransform.cropTop - focusTransform.cropBottom);
       frameBox.style.left = `${focusTransform.cropLeft * 100}%`;
       frameBox.style.top = `${focusTransform.cropTop * 100}%`;
       frameBox.style.width = `${visW * 100}%`;
@@ -4713,19 +5166,24 @@
       focusDeleteArmed = false;
       focusUndoStack = [];
       focusRedoStack = [];
+      focusPreRotateCrop = null;
       const delBtn = document.getElementById('fe-delete-btn');
       if (delBtn) delBtn.textContent = 'delete work';
 
       focusTransform = getWorkTransform(w);
-      if (focusTransform.natRatio > 0) focusNatRatio = focusTransform.natRatio;
+      if (focusTransform.natRatio > 0) {
+        focusNatRatio = focusTransform.natRatio;
+        Object.assign(focusTransform, ensureCropInsideRotatedImage(focusTransform, focusNatRatio));
+      }
       focusAssets = JSON.parse(JSON.stringify(w.assets || []));
 
       const coverSrc = await getWorkCoverUrl(w);
       const previewImg = document.getElementById('fe-preview-img');
       const ghostImg = document.getElementById('fe-ghost-img');
       previewImg.onload = () => {
-        if (previewImg.naturalWidth > 0 && previewImg.naturalHeight > 0) {
+        if (previewImg.naturalWidth > 0 && previewImg.naturalHeight > 0 && focusTransform) {
           focusNatRatio = previewImg.naturalWidth / previewImg.naturalHeight;
+          Object.assign(focusTransform, ensureCropInsideRotatedImage(focusTransform, focusNatRatio));
           syncFocusPreview();
         }
       };
@@ -4733,6 +5191,7 @@
       previewImg.src = coverSrc;
       if (previewImg.complete && previewImg.naturalWidth > 0) {
         focusNatRatio = previewImg.naturalWidth / previewImg.naturalHeight;
+        Object.assign(focusTransform, ensureCropInsideRotatedImage(focusTransform, focusNatRatio));
       }
 
       document.getElementById('fe-title').value = w.title || '';
@@ -4763,8 +5222,9 @@
       focusTransform = null;
       focusUndoStack = [];
       focusRedoStack = [];
+      focusPreRotateCrop = null;
       focusDeleteArmed = false;
-      document.getElementById('fe-frame-box')?.classList.remove('is-snapped');
+      document.getElementById('fe-frame-box')?.classList.remove('is-snapped', 'is-adjusting');
       document.getElementById('focus-editor-modal').classList.remove('open');
       document.body.style.overflow = '';
       syncUndoRedoButtons();
@@ -4773,6 +5233,7 @@
     window.resetFocusTransform = function() {
       if (!focusTransform) return;
       pushFocusHistory();
+      focusPreRotateCrop = null;
       focusTransform = {
         rotate: 0, zoom: 1, offsetX: 0, offsetY: 0, aspect: 'auto', padding: 0,
         cropTop: 0, cropRight: 0, cropBottom: 0, cropLeft: 0, natRatio: focusNatRatio
@@ -4784,10 +5245,36 @@
     window.nudgeFocusRotate = function(delta) {
       if (!focusTransform) return;
       pushFocusHistory();
-      let next = focusTransform.rotate + delta;
-      if (next > 180) next -= 360;
-      if (next < -180) next += 360;
-      focusTransform.rotate = next;
+      const oldRot = focusTransform.rotate;
+      let nextRot = oldRot + delta;
+      if (nextRot > 180) nextRot -= 360;
+      if (nextRot < -180) nextRot += 360;
+      if (delta === 90 || delta === -90) {
+        const oldRect = cropFracsToRect(focusTransform, focusNatRatio, oldRot);
+        const rotated = delta === 90
+          ? { x1: -oldRect.y2, x2: -oldRect.y1, y1: oldRect.x1, y2: oldRect.x2 }
+          : { x1: oldRect.y1, x2: oldRect.y2, y1: -oldRect.x2, y2: -oldRect.x1 };
+        const fitted = fitRectInsideRotatedImage(
+          (rotated.x1 + rotated.x2) / 2,
+          (rotated.y1 + rotated.y2) / 2,
+          rotated.x2 - rotated.x1,
+          rotated.y2 - rotated.y1,
+          focusNatRatio,
+          nextRot
+        );
+        Object.assign(focusTransform, rectToCropFracs(fitted, focusNatRatio, nextRot));
+        focusPreRotateCrop = null;
+      } else {
+        if (!focusPreRotateCrop) {
+          focusPreRotateCrop = {
+            ...cropFracsToRect(focusTransform, focusNatRatio, oldRot),
+            wasFull: isUncroppedAtAngle(focusTransform, focusNatRatio)
+          };
+        }
+        const rect = inscribeCropForRotation(focusPreRotateCrop, focusNatRatio, nextRot);
+        Object.assign(focusTransform, rectToCropFracs(rect, focusNatRatio, nextRot));
+      }
+      focusTransform.rotate = nextRot;
       StudioSound.snap();
       syncFocusPreview();
     };
@@ -4795,7 +5282,21 @@
     window.setFocusRotateZero = function() {
       if (!focusTransform) return;
       pushFocusHistory();
+      if (focusPreRotateCrop) {
+        const rect = inscribeCropForRotation(focusPreRotateCrop, focusNatRatio, 0);
+        Object.assign(focusTransform, rectToCropFracs(rect, focusNatRatio, 0));
+      } else if (isUncroppedAtAngle(focusTransform, focusNatRatio)) {
+        focusTransform.cropTop = 0;
+        focusTransform.cropRight = 0;
+        focusTransform.cropBottom = 0;
+        focusTransform.cropLeft = 0;
+      } else {
+        const curRect = cropFracsToRect(focusTransform, focusNatRatio, focusTransform.rotate);
+        const fitted = fitRectInsideRotatedImage(curRect.cx, curRect.cy, curRect.w, curRect.h, focusNatRatio, 0);
+        Object.assign(focusTransform, rectToCropFracs(fitted, focusNatRatio, 0));
+      }
       focusTransform.rotate = 0;
+      focusPreRotateCrop = null;
       StudioSound.snap();
       syncFocusPreview();
     };
@@ -4803,30 +5304,23 @@
     window.setFocusCanvasAspect = function(aspect) {
       if (!focusTransform) return;
       pushFocusHistory();
+      focusPreRotateCrop = null;
+      const { rad, absCos, absSin } = getRotTrig(focusTransform.rotate);
       if (!aspect || aspect === 'auto') {
-        focusTransform.cropTop = 0;
-        focusTransform.cropRight = 0;
-        focusTransform.cropBottom = 0;
-        focusTransform.cropLeft = 0;
+        if (absCos < 1e-6 || absSin < 1e-6) {
+          focusTransform.cropTop = 0;
+          focusTransform.cropRight = 0;
+          focusTransform.cropBottom = 0;
+          focusTransform.cropLeft = 0;
+        } else {
+          const autoRect = getMaxInscribedRect(Math.pow(focusNatRatio, Math.cos(2 * rad)), focusNatRatio, focusTransform.rotate);
+          Object.assign(focusTransform, rectToCropFracs(autoRect, focusNatRatio, focusTransform.rotate));
+        }
         focusTransform.aspect = 'auto';
       } else {
-        const { rotRatio } = getRotatedBounds(focusNatRatio, focusTransform.rotate);
-        const targetRatio = parseAspectRatio(aspect, rotRatio);
-        if (rotRatio > targetRatio) {
-          const visW = Math.max(0.15, Math.min(1, targetRatio / rotRatio));
-          const insetX = Number(((1 - visW) / 2).toFixed(4));
-          focusTransform.cropTop = 0;
-          focusTransform.cropBottom = 0;
-          focusTransform.cropLeft = insetX;
-          focusTransform.cropRight = insetX;
-        } else {
-          const visH = Math.max(0.15, Math.min(1, rotRatio / targetRatio));
-          const insetY = Number(((1 - visH) / 2).toFixed(4));
-          focusTransform.cropLeft = 0;
-          focusTransform.cropRight = 0;
-          focusTransform.cropTop = insetY;
-          focusTransform.cropBottom = insetY;
-        }
+        const targetRatio = parseAspectRatio(aspect, focusNatRatio);
+        const rect = getMaxInscribedRect(targetRatio, focusNatRatio, focusTransform.rotate);
+        Object.assign(focusTransform, rectToCropFracs(rect, focusNatRatio, focusTransform.rotate));
         focusTransform.aspect = aspect;
       }
       StudioSound.snap();
@@ -4945,7 +5439,7 @@
       if (id) enterThumbnailMode(id);
     };
 
-    // Focus Editor: Stationary Canvas + Border/Corner Crop + 2-Finger Pinch & Twist Rotate
+    // Focus Editor: Stationary Canvas + Inscribed Border/Corner Crop + 2-Finger Pinch & Twist Rotate
     (function initFocusDirectHandles() {
       const wrap = document.getElementById('fe-stage-wrap');
       const canvasEl = document.getElementById('fe-canvas');
@@ -4954,38 +5448,13 @@
       const rotHandle = document.getElementById('fe-rot-handle');
       if (!canvasEl || !box || !stage) return;
 
-      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-      const minVis = 0.15;
       let activeTwoFinger = false;
 
-      function applyEdgeCropDelta(edge, dxFrac, dyFrac, snapBase) {
-        let top = snapBase.top;
-        let right = snapBase.right;
-        let bottom = snapBase.bottom;
-        let left = snapBase.left;
-        let snapped = false;
-
-        if (edge === 'e') {
-          right = clamp(snapBase.right - dxFrac, 0, 1 - left - minVis);
-          if (right < 0.025) { right = 0; snapped = true; }
-        } else if (edge === 'w') {
-          left = clamp(snapBase.left + dxFrac, 0, 1 - right - minVis);
-          if (left < 0.025) { left = 0; snapped = true; }
-        } else if (edge === 's') {
-          bottom = clamp(snapBase.bottom - dyFrac, 0, 1 - top - minVis);
-          if (bottom < 0.025) { bottom = 0; snapped = true; }
-        } else if (edge === 'n') {
-          top = clamp(snapBase.top + dyFrac, 0, 1 - bottom - minVis);
-          if (top < 0.025) { top = 0; snapped = true; }
-        }
-        return { top, right, bottom, left, snapped };
-      }
-
-      // 1. 4 Midpoint Border Crop Handles (image stays 100% stationary underneath)
+      // 1. 4 Midpoint Border Crop Handles (strictly inscribed inside rotated artwork)
       box.querySelectorAll('[data-edge]').forEach(handle => {
         const edge = handle.dataset.edge;
         let active = false, startX = 0, startY = 0, cw = 300, ch = 300;
-        let snapBase = { top: 0, right: 0, bottom: 0, left: 0 };
+        let baseRect = null;
         let preSnap = null;
         let wasSnapped = false;
 
@@ -4996,70 +5465,37 @@
           active = true;
           wasSnapped = false;
           preSnap = cloneFocusSnapshot();
+          focusPreRotateCrop = null;
           startX = e.clientX;
           startY = e.clientY;
           const cr = canvasEl.getBoundingClientRect();
           cw = Math.max(80, cr.width);
           ch = Math.max(80, cr.height);
-          snapBase = {
-            top: focusTransform.cropTop,
-            right: focusTransform.cropRight,
-            bottom: focusTransform.cropBottom,
-            left: focusTransform.cropLeft
-          };
+          baseRect = cropFracsToRect(focusTransform, focusNatRatio, focusTransform.rotate);
+          box.classList.add('is-adjusting');
           handle.setPointerCapture?.(e.pointerId);
           StudioSound.lift();
         });
 
         handle.addEventListener('pointermove', (e) => {
-          if (!active || !focusTransform || activeTwoFinger) return;
-          const res = applyEdgeCropDelta(edge, (e.clientX - startX) / cw, (e.clientY - startY) / ch, snapBase);
-          let { top, right, bottom, left, snapped } = res;
-
-          // Also snap the dragged edge to standard aspect ratios when close
-          if (!snapped) {
-            const { rotRatio } = getRotatedBounds(focusNatRatio, focusTransform.rotate);
-            const visW = 1 - left - right;
-            const visH = 1 - top - bottom;
-            const curRatio = (rotRatio * visW) / visH;
-            for (const targetR of [rotRatio, 1, 0.8, 0.75, 4 / 3, 16 / 9]) {
-              if (Math.abs(curRatio - targetR) <= 0.04) {
-                if (edge === 'e' || edge === 'w') {
-                  const targetVisW = (targetR * visH) / rotRatio;
-                  const cand = edge === 'e' ? (1 - left - targetVisW) : (1 - right - targetVisW);
-                  if (cand >= 0 && cand <= (edge === 'e' ? 1 - left - minVis : 1 - right - minVis)) {
-                    if (edge === 'e') right = cand; else left = cand;
-                    snapped = true;
-                    break;
-                  }
-                } else {
-                  const targetVisH = (rotRatio * visW) / targetR;
-                  const cand = edge === 's' ? (1 - top - targetVisH) : (1 - bottom - targetVisH);
-                  if (cand >= 0 && cand <= (edge === 's' ? 1 - top - minVis : 1 - bottom - minVis)) {
-                    if (edge === 's') bottom = cand; else top = cand;
-                    snapped = true;
-                    break;
-                  }
-                }
-              }
-            }
-          }
+          if (!active || !focusTransform || !baseRect || activeTwoFinger) return;
+          const dx = ((e.clientX - startX) / cw) * baseRect.rotW;
+          const dy = ((e.clientY - startY) / ch) * baseRect.rotH;
+          const { rect, snapped } = clampEdgeDragRect(edge, dx, dy, baseRect, focusNatRatio, focusTransform.rotate);
 
           if (snapped && !wasSnapped) StudioSound.snap();
           wasSnapped = snapped;
           box.classList.toggle('is-snapped', snapped);
 
-          focusTransform.cropTop = Number(top.toFixed(4));
-          focusTransform.cropRight = Number(right.toFixed(4));
-          focusTransform.cropBottom = Number(bottom.toFixed(4));
-          focusTransform.cropLeft = Number(left.toFixed(4));
+          Object.assign(focusTransform, rectToCropFracs(rect, focusNatRatio, focusTransform.rotate));
           syncFocusPreview();
         });
 
         const endEdge = () => {
           if (!active) return;
           active = false;
-          box.classList.remove('is-snapped');
+          baseRect = null;
+          box.classList.remove('is-snapped', 'is-adjusting');
           if (preSnap && JSON.stringify(preSnap) !== JSON.stringify(cloneFocusSnapshot())) {
             pushFocusHistory(preSnap);
           }
@@ -5070,11 +5506,11 @@
         handle.addEventListener('pointercancel', endEdge);
       });
 
-      // 2. 4 Corner Crop Handles (adjusts ONLY the two adjacent borders; image stays stationary)
+      // 2. 4 Corner Crop Handles (strictly inscribed inside rotated artwork)
       box.querySelectorAll('[data-corner]').forEach(handle => {
         const corner = handle.dataset.corner;
         let active = false, startX = 0, startY = 0, cw = 300, ch = 300;
-        let snapBase = { top: 0, right: 0, bottom: 0, left: 0 };
+        let baseRect = null;
         let preSnap = null;
         let wasSnapped = false;
 
@@ -5085,47 +5521,37 @@
           active = true;
           wasSnapped = false;
           preSnap = cloneFocusSnapshot();
+          focusPreRotateCrop = null;
           startX = e.clientX;
           startY = e.clientY;
           const cr = canvasEl.getBoundingClientRect();
           cw = Math.max(80, cr.width);
           ch = Math.max(80, cr.height);
-          snapBase = {
-            top: focusTransform.cropTop,
-            right: focusTransform.cropRight,
-            bottom: focusTransform.cropBottom,
-            left: focusTransform.cropLeft
-          };
+          baseRect = cropFracsToRect(focusTransform, focusNatRatio, focusTransform.rotate);
+          box.classList.add('is-adjusting');
           handle.setPointerCapture?.(e.pointerId);
           StudioSound.lift();
         });
 
         handle.addEventListener('pointermove', (e) => {
-          if (!active || !focusTransform || activeTwoFinger) return;
-          const dxFrac = (e.clientX - startX) / cw;
-          const dyFrac = (e.clientY - startY) / ch;
-          const horizEdge = corner.includes('e') ? 'e' : 'w';
-          const vertEdge = corner.includes('s') ? 's' : 'n';
+          if (!active || !focusTransform || !baseRect || activeTwoFinger) return;
+          const dx = ((e.clientX - startX) / cw) * baseRect.rotW;
+          const dy = ((e.clientY - startY) / ch) * baseRect.rotH;
+          const { rect, snapped } = clampCornerDragRect(corner, dx, dy, baseRect, focusNatRatio, focusTransform.rotate);
 
-          const rH = applyEdgeCropDelta(horizEdge, dxFrac, dyFrac, snapBase);
-          const rV = applyEdgeCropDelta(vertEdge, dxFrac, dyFrac, snapBase);
-
-          const snapped = rH.snapped || rV.snapped;
           if (snapped && !wasSnapped) StudioSound.snap();
           wasSnapped = snapped;
           box.classList.toggle('is-snapped', snapped);
 
-          focusTransform.cropLeft = Number((horizEdge === 'w' ? rH.left : snapBase.left).toFixed(4));
-          focusTransform.cropRight = Number((horizEdge === 'e' ? rH.right : snapBase.right).toFixed(4));
-          focusTransform.cropTop = Number((vertEdge === 'n' ? rV.top : snapBase.top).toFixed(4));
-          focusTransform.cropBottom = Number((vertEdge === 's' ? rV.bottom : snapBase.bottom).toFixed(4));
+          Object.assign(focusTransform, rectToCropFracs(rect, focusNatRatio, focusTransform.rotate));
           syncFocusPreview();
         });
 
         const endCorner = () => {
           if (!active) return;
           active = false;
-          box.classList.remove('is-snapped');
+          baseRect = null;
+          box.classList.remove('is-snapped', 'is-adjusting');
           if (preSnap && JSON.stringify(preSnap) !== JSON.stringify(cloneFocusSnapshot())) {
             pushFocusHistory(preSnap);
           }
@@ -5136,9 +5562,9 @@
         handle.addEventListener('pointercancel', endCorner);
       });
 
-      // 3. Top Rotation Handle (rotates full stationary image without clipping)
+      // 3. Top Rotation Handle (relative delta around crop box center + Procreate auto-inscribed crop)
       if (rotHandle) {
-        let active = false, cx = 0, cy = 0, preSnap = null;
+        let active = false, cx = 0, cy = 0, startPtrAngle = 0, startRot = 0, preSnap = null;
 
         rotHandle.addEventListener('pointerdown', (e) => {
           if (!focusTransform || activeTwoFinger) return;
@@ -5146,29 +5572,44 @@
           e.stopPropagation();
           active = true;
           preSnap = cloneFocusSnapshot();
-          const r = canvasEl.getBoundingClientRect();
+          const r = box.getBoundingClientRect();
           cx = r.left + r.width / 2;
           cy = r.top + r.height / 2;
+          startPtrAngle = Math.atan2(e.clientY - cy, e.clientX - cx) * (180 / Math.PI);
+          startRot = focusTransform.rotate;
+          if (!focusPreRotateCrop) {
+            focusPreRotateCrop = {
+              ...cropFracsToRect(focusTransform, focusNatRatio, focusTransform.rotate),
+              wasFull: isUncroppedAtAngle(focusTransform, focusNatRatio)
+            };
+          }
+          box.classList.add('is-adjusting');
           rotHandle.setPointerCapture?.(e.pointerId);
           StudioSound.lift();
         });
 
         rotHandle.addEventListener('pointermove', (e) => {
           if (!active || !focusTransform || activeTwoFinger) return;
-          let deg = Math.round(Math.atan2(e.clientY - cy, e.clientX - cx) * (180 / Math.PI) + 90);
+          const curPtrAngle = Math.atan2(e.clientY - cy, e.clientX - cx) * (180 / Math.PI);
+          let dAng = curPtrAngle - startPtrAngle;
+          while (dAng > 180) dAng -= 360;
+          while (dAng < -180) dAng += 360;
+          let deg = Math.round(startRot + dAng);
           while (deg > 180) deg -= 360;
           while (deg < -180) deg += 360;
           const res = snapValue(deg, [-180, -135, -90, -45, 0, 45, 90, 135, 180], 5);
           if (res.snapped && focusTransform.rotate !== res.value) StudioSound.snap();
           box.classList.toggle('is-snapped', res.snapped);
           focusTransform.rotate = res.value;
+          const rect = inscribeCropForRotation(focusPreRotateCrop, focusNatRatio, res.value);
+          Object.assign(focusTransform, rectToCropFracs(rect, focusNatRatio, res.value));
           syncFocusPreview();
         });
 
         const endRot = () => {
           if (!active) return;
           active = false;
-          box.classList.remove('is-snapped');
+          box.classList.remove('is-snapped', 'is-adjusting');
           if (preSnap && JSON.stringify(preSnap) !== JSON.stringify(cloneFocusSnapshot())) {
             pushFocusHistory(preSnap);
           }
@@ -5179,9 +5620,9 @@
         rotHandle.addEventListener('pointercancel', endRot);
       }
 
-      // 4. Drag inside stage to slide crop window + 2-finger simultaneous pinch-crop & twist-rotate
+      // 4. Drag inside stage to slide crop window along tilted artwork + 2-finger pinch & twist rotate
       let panning = false, sx = 0, sy = 0, cw = 300, ch = 300;
-      let startBase = { top: 0, right: 0, bottom: 0, left: 0 };
+      let startRect = null;
       let panPreSnap = null;
 
       stage.addEventListener('pointerdown', (e) => {
@@ -5189,56 +5630,49 @@
         e.preventDefault();
         panning = true;
         panPreSnap = cloneFocusSnapshot();
+        focusPreRotateCrop = null;
         sx = e.clientX;
         sy = e.clientY;
         const cr = canvasEl.getBoundingClientRect();
         cw = Math.max(80, cr.width);
         ch = Math.max(80, cr.height);
-        startBase = {
-          top: focusTransform.cropTop,
-          right: focusTransform.cropRight,
-          bottom: focusTransform.cropBottom,
-          left: focusTransform.cropLeft
-        };
+        startRect = cropFracsToRect(focusTransform, focusNatRatio, focusTransform.rotate);
+        box.classList.add('is-adjusting');
         stage.style.cursor = 'grabbing';
         stage.setPointerCapture?.(e.pointerId);
       });
 
       stage.addEventListener('pointermove', (e) => {
-        if (!panning || !focusTransform || activeTwoFinger) return;
-        const visW = Math.max(0.1, 1 - startBase.left - startBase.right);
-        const visH = Math.max(0.1, 1 - startBase.top - startBase.bottom);
-        const slackX = 1 - visW;
-        const slackY = 1 - visH;
-        if (slackX <= 0.002 && slackY <= 0.002) return;
+        if (!panning || !focusTransform || !startRect || activeTwoFinger) return;
+        const dx = ((e.clientX - sx) / cw) * startRect.rotW;
+        const dy = ((e.clientY - sy) / ch) * startRect.rotH;
+        let targetCx = startRect.cx + dx;
+        let targetCy = startRect.cy + dy;
 
-        let newLeft = clamp(startBase.left + (e.clientX - sx) / cw, 0, slackX);
-        let newTop = clamp(startBase.top + (e.clientY - sy) / ch, 0, slackY);
-
-        const snapX = slackX > 0.002 && Math.abs(newLeft - slackX / 2) < 0.025;
-        const snapY = slackY > 0.002 && Math.abs(newTop - slackY / 2) < 0.025;
+        const snapX = Math.abs(targetCx) < 0.025 * startRect.rotW;
+        const snapY = Math.abs(targetCy) < 0.025 * startRect.rotH;
         if (snapX) {
-          if (Math.abs(focusTransform.cropLeft - slackX / 2) > 0.002) StudioSound.snap();
-          newLeft = slackX / 2;
+          if (Math.abs(focusTransform.cropLeft - focusTransform.cropRight) > 0.005) StudioSound.snap();
+          targetCx = 0;
         }
         if (snapY) {
-          if (Math.abs(focusTransform.cropTop - slackY / 2) > 0.002) StudioSound.snap();
-          newTop = slackY / 2;
+          if (Math.abs(focusTransform.cropTop - focusTransform.cropBottom) > 0.005) StudioSound.snap();
+          targetCy = 0;
         }
         document.getElementById('fe-guide-v')?.classList.toggle('active', snapX);
         document.getElementById('fe-guide-h')?.classList.toggle('active', snapY);
 
-        focusTransform.cropLeft = Number(newLeft.toFixed(4));
-        focusTransform.cropRight = Number(Math.max(0, slackX - newLeft).toFixed(4));
-        focusTransform.cropTop = Number(newTop.toFixed(4));
-        focusTransform.cropBottom = Number(Math.max(0, slackY - newTop).toFixed(4));
+        const fitted = fitRectInsideRotatedImage(targetCx, targetCy, startRect.w, startRect.h, focusNatRatio, focusTransform.rotate);
+        Object.assign(focusTransform, rectToCropFracs(fitted, focusNatRatio, focusTransform.rotate));
         syncFocusPreview();
       });
 
       const endPan = () => {
         if (!panning) return;
         panning = false;
+        startRect = null;
         stage.style.cursor = 'grab';
+        box.classList.remove('is-adjusting');
         document.getElementById('fe-guide-v')?.classList.remove('active');
         document.getElementById('fe-guide-h')?.classList.remove('active');
         if (!activeTwoFinger && panPreSnap && JSON.stringify(panPreSnap) !== JSON.stringify(cloneFocusSnapshot())) {
@@ -5249,11 +5683,12 @@
       stage.addEventListener('pointerup', endPan);
       stage.addEventListener('pointercancel', endPan);
 
-      // 5. Two-Finger Pinch Crop + Twist Rotation on #fe-stage-wrap (iPad & Touchscreens)
+      // 5. Two-Finger Pinch Crop + Twist Rotation + Pan on #fe-stage-wrap (iPad & Touchscreens)
       if (wrap) {
         const wrapPointers = new Map();
         let startDist = 1, startAngle = 0, startRot = 0;
-        let startTop = 0, startRight = 0, startBottom = 0, startLeft = 0;
+        let startMidX = 0, startMidY = 0, gestureCw = 300, gestureCh = 300;
+        let baseRect = null, baseWasFull = false;
         let twoFingerPreSnap = null;
 
         wrap.addEventListener('pointerdown', (e) => {
@@ -5264,14 +5699,22 @@
             panning = false;
             twoFingerPreSnap = panPreSnap || cloneFocusSnapshot();
             panPreSnap = null;
+            startRect = null;
+            const cr = canvasEl.getBoundingClientRect();
+            gestureCw = Math.max(80, cr.width);
+            gestureCh = Math.max(80, cr.height);
             const [p1, p2] = Array.from(wrapPointers.values());
             startDist = Math.max(20, Math.hypot(p2.x - p1.x, p2.y - p1.y));
             startAngle = Math.atan2(p2.y - p1.y, p2.x - p1.x) * (180 / Math.PI);
+            startMidX = (p1.x + p2.x) / 2;
+            startMidY = (p1.y + p2.y) / 2;
             startRot = focusTransform.rotate;
-            startTop = focusTransform.cropTop;
-            startRight = focusTransform.cropRight;
-            startBottom = focusTransform.cropBottom;
-            startLeft = focusTransform.cropLeft;
+            baseRect = cropFracsToRect(focusTransform, focusNatRatio, startRot);
+            baseWasFull = isUncroppedAtAngle(focusTransform, focusNatRatio);
+            if (!focusPreRotateCrop) {
+              focusPreRotateCrop = { ...baseRect, wasFull: baseWasFull };
+            }
+            box.classList.add('is-adjusting');
             StudioSound.lift();
           }
         });
@@ -5279,59 +5722,61 @@
         wrap.addEventListener('pointermove', (e) => {
           if (!wrapPointers.has(e.pointerId) || !focusTransform) return;
           wrapPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-          if (!activeTwoFinger || wrapPointers.size < 2) return;
+          if (!activeTwoFinger || !baseRect || wrapPointers.size < 2) return;
 
           const [p1, p2] = Array.from(wrapPointers.values()).slice(0, 2);
           const curDist = Math.max(20, Math.hypot(p2.x - p1.x, p2.y - p1.y));
           const curAngle = Math.atan2(p2.y - p1.y, p2.x - p1.x) * (180 / Math.PI);
+          const midX = (p1.x + p2.x) / 2;
+          const midY = (p1.y + p2.y) / 2;
 
           let dAng = curAngle - startAngle;
           while (dAng > 180) dAng -= 360;
           while (dAng < -180) dAng += 360;
 
-          if (Math.abs(curDist - startDist) > 12 || Math.abs(dAng) > 4) {
+          if (Math.abs(curDist - startDist) > 12 || Math.abs(dAng) > 4 || Math.hypot(midX - startMidX, midY - startMidY) > 10) {
             gestureDidTransform = true;
           }
 
           // Twist Rotate (with 45° magnetic snap)
           let rotSnapped = false;
+          let nextRot = focusTransform.rotate;
           if (Math.abs(dAng) > 4) {
             let rawDeg = Math.round(startRot + dAng);
             while (rawDeg > 180) rawDeg -= 360;
             while (rawDeg < -180) rawDeg += 360;
             const rotRes = snapValue(rawDeg, [-180, -135, -90, -45, 0, 45, 90, 135, 180], 5);
             if (rotRes.snapped && focusTransform.rotate !== rotRes.value) StudioSound.snap();
-            focusTransform.rotate = rotRes.value;
+            nextRot = rotRes.value;
+            focusTransform.rotate = nextRot;
             rotSnapped = rotRes.snapped;
           }
 
-          // Pinch Crop (spread apart = zoom/crop tighter; pinch together = expand back toward full image)
           const scale = curDist / startDist;
-          const sVisW = Math.max(minVis, 1 - startLeft - startRight);
-          const sVisH = Math.max(minVis, 1 - startTop - startBottom);
-          const cxFrac = startLeft + sVisW / 2;
-          const cyFrac = startTop + sVisH / 2;
-          const nVisW = clamp(sVisW / scale, minVis, 1);
-          const nVisH = clamp(sVisH / scale, minVis, 1);
+          const midDeltaPx = Math.hypot(midX - startMidX, midY - startMidY);
+          const didPinch = Math.abs(scale - 1) > 0.04;
+          const didPan = midDeltaPx > 6;
 
-          let cropSnapped = false;
-          if (nVisW > 0.97 && nVisH > 0.97) {
-            if (focusTransform.cropLeft || focusTransform.cropRight || focusTransform.cropTop || focusTransform.cropBottom) {
-              StudioSound.snap();
-            }
-            focusTransform.cropLeft = 0;
-            focusTransform.cropRight = 0;
-            focusTransform.cropTop = 0;
-            focusTransform.cropBottom = 0;
-            cropSnapped = true;
+          let rect;
+          if (didPinch || didPan) {
+            focusPreRotateCrop = null;
+            const dmx = ((midX - startMidX) / gestureCw) * baseRect.rotW;
+            const dmy = ((midY - startMidY) / gestureCh) * baseRect.rotH;
+            rect = fitRectInsideRotatedImage(
+              baseRect.cx + dmx,
+              baseRect.cy + dmy,
+              baseRect.w / scale,
+              baseRect.h / scale,
+              focusNatRatio,
+              nextRot
+            );
           } else {
-            const nLeft = clamp(cxFrac - nVisW / 2, 0, 1 - nVisW);
-            const nTop = clamp(cyFrac - nVisH / 2, 0, 1 - nVisH);
-            focusTransform.cropLeft = Number(nLeft.toFixed(4));
-            focusTransform.cropRight = Number(Math.max(0, 1 - nVisW - nLeft).toFixed(4));
-            focusTransform.cropTop = Number(nTop.toFixed(4));
-            focusTransform.cropBottom = Number(Math.max(0, 1 - nVisH - nTop).toFixed(4));
+            rect = inscribeCropForRotation(focusPreRotateCrop || { ...baseRect, wasFull: baseWasFull }, focusNatRatio, nextRot);
           }
+
+          const fracs = rectToCropFracs(rect, focusNatRatio, nextRot);
+          Object.assign(focusTransform, fracs);
+          const cropSnapped = didPinch && isUncroppedAtAngle(focusTransform, focusNatRatio);
 
           box.classList.toggle('is-snapped', rotSnapped || cropSnapped);
           syncFocusPreview();
@@ -5341,7 +5786,8 @@
           wrapPointers.delete(e.pointerId);
           if (activeTwoFinger && wrapPointers.size < 2) {
             activeTwoFinger = false;
-            box.classList.remove('is-snapped');
+            baseRect = null;
+            box.classList.remove('is-snapped', 'is-adjusting');
             if (twoFingerPreSnap && JSON.stringify(twoFingerPreSnap) !== JSON.stringify(cloneFocusSnapshot())) {
               pushFocusHistory(twoFingerPreSnap);
               StudioSound.drop();
@@ -5450,12 +5896,19 @@
       let panStartX = 0, panStartY = 0, origOX = 0, origOY = 0;
       let pinchStartDist = 0, pinchStartZoom = 1, pinchStartAngle = 0, pinchStartRotate = 0;
       let thumbPreSnap = null, didRotateInGesture = false;
+      let pinchPreCrop = null, pinchNatRatio = 1;
       let wheelPreSnap = null, wheelTimer = null;
 
       const updateCardDom = (w) => {
         const t = getWorkTransform(w);
-        if (!frame.querySelector('.art-thumb-stage') && didRotateInGesture) {
-          applyWorkTransformToImg(frame.querySelector('img'), frame, t);
+        const rotWrap = frame.querySelector('.art-rot-wrap');
+        const cropInner = frame.querySelector('.art-crop-inner');
+        const img = frame.querySelector('img');
+        if (rotWrap && img) {
+          applyCroppedRotatedLayout(rotWrap, cropInner, img, pinchNatRatio || t.natRatio || 1, t);
+          applyThumbPanZoom(frame, t);
+        } else if (!frame.querySelector('.art-thumb-stage') && didRotateInGesture) {
+          applyWorkTransformToImg(img, frame, t);
         } else {
           applyThumbPanZoom(frame, t);
         }
@@ -5478,6 +5931,14 @@
           origOY = t.offsetY;
         } else if (pointers.size === 2) {
           if (!thumbPreSnap) thumbPreSnap = cloneStudioSnapshot();
+          const img = frame.querySelector('img');
+          pinchNatRatio = (img && img.naturalWidth > 0 && img.naturalHeight > 0)
+            ? (img.naturalWidth / img.naturalHeight)
+            : (t.natRatio || 1);
+          pinchPreCrop = {
+            ...cropFracsToRect(t, pinchNatRatio, t.rotate),
+            wasFull: isUncroppedAtAngle(t, pinchNatRatio)
+          };
           const [p1, p2] = Array.from(pointers.values());
           pinchStartDist = Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1;
           pinchStartZoom = t.zoom;
@@ -5539,6 +6000,9 @@
             const rotRes = snapValue(rawDeg, [-180, -135, -90, -45, 0, 45, 90, 135, 180], 5);
             if (rotRes.snapped && w.transform.rotate !== rotRes.value) StudioSound.snap();
             w.transform.rotate = rotRes.value;
+            w.transform.natRatio = pinchNatRatio;
+            const inscribed = inscribeCropForRotation(pinchPreCrop, pinchNatRatio, rotRes.value);
+            Object.assign(w.transform, rectToCropFracs(inscribed, pinchNatRatio, rotRes.value));
             didRotateInGesture = true;
           }
 
@@ -5560,6 +6024,7 @@
             saveAll();
           }
           thumbPreSnap = null;
+          pinchPreCrop = null;
           didRotateInGesture = false;
         }
       };
